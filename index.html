@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Qraft — a quiet QR studio</title>
+<meta name="description" content="Make clean, scannable QR codes for links, Wi-Fi, text and more. Choose shapes and colors that stay readable.">
+<meta name="theme-color" content="#f4f6fa">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230a84ff'/%3E%3Cg fill='white'%3E%3Crect x='7' y='7' width='7' height='7' rx='1.5'/%3E%3Crect x='18' y='7' width='7' height='7' rx='1.5'/%3E%3Crect x='7' y='18' width='7' height='7' rx='1.5'/%3E%3Crect x='18' y='18' width='3' height='3' rx='.8'/%3E%3Crect x='22' y='22' width='3' height='3' rx='.8'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="page">
+
+  <header class="topbar">
+    <div class="brand">
+      <svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="currentColor"/><g fill="#fff"><rect x="7" y="7" width="7" height="7" rx="1.6"/><rect x="18" y="7" width="7" height="7" rx="1.6"/><rect x="7" y="18" width="7" height="7" rx="1.6"/><rect x="18" y="18" width="3.2" height="3.2" rx=".9"/><rect x="21.8" y="21.8" width="3.2" height="3.2" rx=".9"/></g></svg>
+      <span>Qraft</span>
+    </div>
+    <span class="tag">A quiet QR studio</span>
+  </header>
+
+  <section class="hero">
+    <h1>QR codes that look like they belong.</h1>
+    <p>Pick a link, a Wi-Fi network, or any text. Choose a shape and a color. It stays readable.</p>
+  </section>
+
+  <main class="grid">
+
+    <section class="card controls">
+      <div class="block">
+        <h2 class="label">What's inside</h2>
+        <div class="segmented" role="tablist" aria-label="Code type">
+          <button role="tab" aria-selected="true" data-type="link">Link</button>
+          <button role="tab" aria-selected="false" data-type="wifi">Wi-Fi</button>
+          <button role="tab" aria-selected="false" data-type="text">Text</button>
+          <button role="tab" aria-selected="false" data-type="email">Email</button>
+          <button role="tab" aria-selected="false" data-type="phone">Phone</button>
+          <button role="tab" aria-selected="false" data-type="sms">SMS</button>
+        </div>
+
+        <div class="fields">
+          <div class="fieldset is-active" data-type="link">
+            <label class="field">
+              <span>Web address</span>
+              <input id="linkUrl" type="url" inputmode="url" placeholder="https://example.com" autocomplete="url" spellcheck="false">
+            </label>
+          </div>
+
+          <div class="fieldset" data-type="wifi">
+            <label class="field">
+              <span>Network name</span>
+              <input id="wifiSsid" type="text" placeholder="Home Wi-Fi" autocomplete="off" spellcheck="false">
+            </label>
+            <label class="field">
+              <span>Password</span>
+              <input id="wifiPass" type="text" placeholder="Password" autocomplete="off" spellcheck="false">
+            </label>
+            <div class="row">
+              <label class="field">
+                <span>Security</span>
+                <select id="wifiSec">
+                  <option value="WPA">WPA / WPA2 / WPA3</option>
+                  <option value="WEP">WEP</option>
+                  <option value="nopass">Open network</option>
+                </select>
+              </label>
+              <label class="check">
+                <input id="wifiHidden" type="checkbox">
+                <span>Hidden network</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="fieldset" data-type="text">
+            <label class="field">
+              <span>Text</span>
+              <textarea id="textBody" rows="4" placeholder="Anything you want to hand over."></textarea>
+            </label>
+          </div>
+
+          <div class="fieldset" data-type="email">
+            <label class="field">
+              <span>To</span>
+              <input id="mailTo" type="email" inputmode="email" placeholder="name@example.com" autocomplete="off" spellcheck="false">
+            </label>
+            <label class="field">
+              <span>Subject</span>
+              <input id="mailSubject" type="text" placeholder="Hello" autocomplete="off">
+            </label>
+            <label class="field">
+              <span>Message</span>
+              <textarea id="mailBody" rows="3" placeholder="Optional message"></textarea>
+            </label>
+          </div>
+
+          <div class="fieldset" data-type="phone">
+            <label class="field">
+              <span>Phone number</span>
+              <input id="phoneNumber" type="tel" inputmode="tel" placeholder="+20 100 000 0000" autocomplete="off">
+            </label>
+          </div>
+
+          <div class="fieldset" data-type="sms">
+            <label class="field">
+              <span>Phone number</span>
+              <input id="smsNumber" type="tel" inputmode="tel" placeholder="+20 100 000 0000" autocomplete="off">
+            </label>
+            <label class="field">
+              <span>Message</span>
+              <input id="smsBody" type="text" placeholder="Optional message" autocomplete="off">
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div class="block">
+        <h2 class="label">Dots</h2>
+        <div class="chips" id="dotShapes" role="radiogroup" aria-label="Dot shape"></div>
+        <h2 class="label">Corners</h2>
+        <div class="chips" id="cornerShapes" role="radiogroup" aria-label="Corner shape"></div>
+      </div>
+
+      <div class="block">
+        <h2 class="label">Color</h2>
+        <div class="palettes" id="palettes" role="radiogroup" aria-label="Color preset"></div>
+        <div class="colors">
+          <label class="swatch"><span>Front</span><input id="fg" type="color" value="#0b1220"></label>
+          <label class="swatch"><span>Blend</span><input id="fg2" type="color" value="#0a84ff"></label>
+          <label class="swatch"><span>Back</span><input id="bg" type="color" value="#ffffff"></label>
+        </div>
+      </div>
+    </section>
+
+    <aside class="card preview">
+      <div class="stage"><div id="qr" aria-label="QR code preview"></div></div>
+      <p class="payload" id="payload">—</p>
+      <div class="actions">
+        <button id="dlPng" class="btn primary" type="button">Download PNG</button>
+        <button id="dlSvg" class="btn" type="button">SVG</button>
+      </div>
+      <p class="note" id="note"></p>
+    </aside>
+
+  </main>
+
+  <footer>
+    <span>Codes are made in your browser. Nothing is uploaded.</span>
+  </footer>
+</div>
+<script src="qr-code-styling.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
