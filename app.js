@@ -150,16 +150,22 @@
   }
 
   var currentData = '';
-  var qr = new QRCodeStyling(options(320));
-  qr.append(qrHost);
+
+  function paint() {
+    qrHost.innerHTML = '';
+    var inst = new QRCodeStyling(options(320));
+    inst.append(qrHost);
+  }
+  paint();
 
   var timer = null;
   function render() {
-    currentData = buildData() || 'https://github.com/faresdief/qraft';
-    payloadEl.textContent = prettyPayload(buildData());
-    qr.update(options(320));
+    var data = buildData();
+    currentData = data || 'https://github.com/faresdief/qraft';
+    payloadEl.textContent = data ? prettyPayload(data) : 'Example code. Type above to make it yours.';
+    paint();
 
-    var ratio = contrast(state.fg, state.bg);
+    var ratio = Math.min(contrast(state.fg, state.bg), contrast(state.fg2, state.bg));
     var note = 'High contrast, wide quiet zone. Scans on any phone.';
     var warn = false;
     if (ratio < 3.2) {
