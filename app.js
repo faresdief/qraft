@@ -27,6 +27,7 @@
       noteGood: 'High contrast, wide quiet zone. Scans on any phone.',
       noteOk: 'Good contrast. A darker front scans faster in dim light.',
       noteLow: 'This pair is low contrast and may not scan. Try a darker front or a lighter back.',
+      'err.contrast': 'Too little contrast to scan, so the download is off. Pick a darker front colour or a lighter background.',
       'warn.inverted': "Some scanners can't read light-on-dark codes. Test it before you print.",
       'warn.email': "That doesn't look like an email address yet.",
       example: 'Example code. Type above to make it yours.',
@@ -68,6 +69,7 @@
       noteGood: 'تباين عالي ومساحة قراءة واسعة. بيتقرأ على أي موبايل.',
       noteOk: 'تباين كويس. لون أمامي أغمق بيتقرأ أسرع في الإضاءة الهادية.',
       noteLow: 'التباين ضعيف وممكن الكود ميتقراش. جرب لون أمامي أغمق أو خلفية أفتح.',
+      'err.contrast': 'التباين قليل أوي والكود ممكن ميتقراش، فالتحميل مقفول. اختار لون أمامي أغمق أو خلفية أفتح.',
       'warn.inverted': 'بعض قارئات الباركود مش بتقرا الكود المعكوس (فاتح على غامق). جرّبه قبل ما تطبعه.',
       'warn.email': 'ده لسه مش شكله إيميل صح.',
       example: 'كود مثال. اكتب فوق عشان يبقى بتاعك.',
@@ -273,10 +275,15 @@
     };
   }
 
+  function dpr() {
+    var d = window.devicePixelRatio || 1;
+    return Math.max(1, Math.min(3, d));
+  }
+
   function paint(size) {
     try {
       qrHost.innerHTML = '';
-      var inst = new QRCodeStyling(options(size || 320));
+      var inst = new QRCodeStyling(options(size || Math.round(320 * dpr())));
       inst.append(qrHost);
       return inst;
     } catch (e) {
@@ -340,8 +347,12 @@
     } else if (ratio < 4.5) {
       note = t('noteOk');
     }
+    var unscannable = !inverted && ratio < 3;
+    if (unscannable) { note = t('err.contrast'); warn = true; }
     noteEl.textContent = note;
     noteEl.className = warn ? 'note warn' : 'note';
+    dlPng.disabled = unscannable;
+    dlSvg.disabled = unscannable;
 
     checkEmail();
     updateQrLabel(data);
@@ -556,7 +567,7 @@
     host.style.cssText = 'position:fixed;left:-9999px;top:0';
     document.body.appendChild(host);
     try {
-      var inst = new QRCodeStyling(options(1024));
+      var inst = new QRCodeStyling(options(2048));
       inst.append(host);
       inst.download({ name: 'qraft-' + state.type, extension: ext });
     } catch (e) { /* nothing to save */ }
@@ -615,6 +626,7 @@
   window.addEventListener('resize', function () {
     clearTimeout(moveIndicator._t);
     moveIndicator._t = setTimeout(moveIndicator, 120);
+    schedule();
   });
   if (document.fonts && document.fonts.ready) {
     document.fonts.ready.then(function () { requestAnimationFrame(moveIndicator); });
