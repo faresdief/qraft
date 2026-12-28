@@ -1,6 +1,8 @@
-/* Qraft — a quiet QR studio. Everything runs in the browser. */
+/* Qraft — a quiet QR studio. MIT licensed, see LICENSE. */
 (function () {
   'use strict';
+
+  var CAPACITY = 1663; /* bytes in byte mode at error-correction level Q (QR v40) */
 
   var I18N = {
     en: {
@@ -18,17 +20,25 @@
       'sec.wpa': 'WPA / WPA2 / WPA3', 'sec.wep': 'WEP', 'sec.open': 'Open network',
       'ph.url': 'https://example.com', 'ph.ssid': 'Home Wi-Fi', 'ph.pass': 'Password',
       'ph.text': 'Anything you want to hand over.', 'ph.to': 'name@example.com',
-      'ph.subject': 'Hello', 'ph.message': 'Optional message',
+      'ph.subject': 'Hello', 'ph.message': 'Optional message', 'ph.phone': '+20 100 000 0000',
       dots: 'Dots', corners: 'Corners', color: 'Color',
       front: 'Front', blend: 'Blend', back: 'Back',
       'dl.png': 'Download PNG', 'dl.svg': 'SVG',
       noteGood: 'High contrast, wide quiet zone. Scans on any phone.',
       noteOk: 'Good contrast. A darker front scans faster in dim light.',
       noteLow: 'This pair is low contrast and may not scan. Try a darker front or a lighter back.',
+      'warn.inverted': "Some scanners can't read light-on-dark codes. Test it before you print.",
+      'warn.email': "That doesn't look like an email address yet.",
       example: 'Example code. Type above to make it yours.',
+      'err.tooLong': "That's too long for one QR code. Shorten it.",
+      'err.empty': 'Nothing to preview yet.',
       footer: 'Codes are made in your browser. Nothing is uploaded.',
       footerLink: 'Source on GitHub',
       langOther: 'العربية',
+      langAnnounce: 'Switched to English.',
+      qrAlt: 'QR code',
+      count: 'characters',
+      showPass: 'Show password', hidePass: 'Hide password',
       'shape.rounded': 'Rounded', 'shape.soft': 'Soft', 'shape.dots': 'Dots',
       'shape.leaf': 'Leaf', 'shape.petal': 'Petal', 'shape.square': 'Square', 'shape.round': 'Round',
       'pal.ink': 'Ink', 'pal.blue': 'Blue', 'pal.indigo': 'Indigo', 'pal.teal': 'Teal',
@@ -50,17 +60,25 @@
       'sec.wpa': 'WPA / WPA2 / WPA3', 'sec.wep': 'WEP', 'sec.open': 'شبكة مفتوحة',
       'ph.url': 'https://example.com', 'ph.ssid': 'واي فاي البيت', 'ph.pass': 'الباسورد',
       'ph.text': 'أي حاجة عايز تسلمها.', 'ph.to': 'name@example.com',
-      'ph.subject': 'أهلاً', 'ph.message': 'رسالة اختيارية',
+      'ph.subject': 'أهلاً', 'ph.message': 'رسالة اختيارية', 'ph.phone': '+20 100 000 0000',
       dots: 'النقط', corners: 'الأركان', color: 'اللون',
       front: 'الأمامي', blend: 'التدرج', back: 'الخلفي',
       'dl.png': 'نزّل PNG', 'dl.svg': 'SVG',
       noteGood: 'تباين عالي ومساحة قراءة واسعة. بيتقرأ على أي موبايل.',
       noteOk: 'تباين كويس. لون أمامي أغمق بيتقرأ أسرع في الإضاءة الهادية.',
       noteLow: 'التباين ضعيف وممكن الكود ميتقراش. جرب لون أمامي أغمق أو خلفية أفتح.',
+      'warn.inverted': 'بعض قارئات الباركود مش بتقرا الكود المعكوس (فاتح على غامق). جرّبه قبل ما تطبعه.',
+      'warn.email': 'ده لسه مش شكله إيميل صح.',
       example: 'كود مثال. اكتب فوق عشان يبقى بتاعك.',
+      'err.tooLong': 'النص طويل أوي للكود الواحد. قصّره شوية.',
+      'err.empty': 'مفيش حاجة تتعرض لسه.',
       footer: 'الأكواد بتتعمل في المتصفح. مفيش حاجة بتترفع.',
       footerLink: 'الكود على GitHub',
       langOther: 'English',
+      langAnnounce: 'تم التبديل إلى العربية.',
+      qrAlt: 'كود QR',
+      count: 'حرف',
+      showPass: 'إظهار الباسورد', hidePass: 'إخفاء الباسورد',
       'shape.rounded': 'مستدير', 'shape.soft': 'ناعم', 'shape.dots': 'نقط',
       'shape.leaf': 'ورقة', 'shape.petal': 'بتلة', 'shape.square': 'مربع', 'shape.round': 'دائري',
       'pal.ink': 'حبر', 'pal.blue': 'أزرق', 'pal.indigo': 'نيلي', 'pal.teal': 'أخضر بحري',
@@ -115,6 +133,11 @@
   var qrHost = $('#qr');
   var payloadEl = $('#payload');
   var noteEl = $('#note');
+  var countEl = $('#count');
+  var stageMsg = $('#stageMsg');
+  var dlPng = $('#dlPng');
+  var dlSvg = $('#dlSvg');
+  var a11y = $('#a11yStatus');
 
   /* ---------- data ---------- */
 
@@ -166,19 +189,30 @@
       var n = field('smsNumber').replace(/[^\d+]/g, '');
       if (!n) return '';
       var msg = document.getElementById('smsBody').value.trim();
-      d = 'SMSTO:' + n + (msg ? ':' + msg : '');
+      if (!msg) {
+        d = 'SMSTO:' + n;
+      } else if (/[;:\\]/.test(msg)) {
+        /* separators inside the text: use the sms: URI so nothing needs escaping */
+        d = 'sms:' + n + '?body=' + encodeURIComponent(msg);
+      } else {
+        d = 'SMSTO:' + n + ':' + msg;
+      }
     }
     return d;
   }
 
-  // The encoder writes each character's low byte, so hand it UTF-8 bytes as a
-  // Latin-1 string. Phones then read Arabic, Chinese or emoji correctly.
+  /* The encoder writes each character's low byte, so hand it UTF-8 bytes as a
+     Latin-1 string. Phones then read Arabic, Chinese or emoji correctly. */
   function toByteString(s) {
     if (!/[^\x00-\x7F]/.test(s)) return s;
     var bytes = new TextEncoder().encode(s);
     var out = '';
     for (var i = 0; i < bytes.length; i++) out += String.fromCharCode(bytes[i]);
     return out;
+  }
+
+  function byteLength(s) {
+    return new TextEncoder().encode(s).length;
   }
 
   function prettyPayload(d) {
@@ -237,24 +271,68 @@
     };
   }
 
-  function paint() {
-    qrHost.innerHTML = '';
-    var inst = new QRCodeStyling(options(320));
-    inst.append(qrHost);
+  function paint(size) {
+    try {
+      qrHost.innerHTML = '';
+      var inst = new QRCodeStyling(options(size || 320));
+      inst.append(qrHost);
+      return inst;
+    } catch (e) {
+      qrHost.innerHTML = '';
+      return null;
+    }
   }
-  paint();
+
+  function setError(on, message) {
+    stageMsg.hidden = !on;
+    if (on) {
+      stageMsg.textContent = message || t('err.empty');
+      dlPng.disabled = true;
+      dlSvg.disabled = true;
+    } else {
+      dlPng.disabled = false;
+      dlSvg.disabled = false;
+    }
+  }
 
   var timer = null;
   function render() {
     var data = buildData();
+    var bytes = data ? byteLength(data) : 0;
+    var tooLong = bytes > CAPACITY;
+
     currentData = data || 'https://github.com/faresdief/qraft';
     payloadEl.textContent = data ? prettyPayload(data) : t('example');
-    paint();
+    countEl.textContent = (bytes || 0) + ' / ' + CAPACITY + ' ' + t('count');
+    countEl.className = bytes > CAPACITY ? 'count over' : 'count';
+
+    if (tooLong) {
+      qrHost.innerHTML = '';
+      setError(true, t('err.tooLong'));
+      noteEl.textContent = t('err.tooLong');
+      noteEl.className = 'note warn';
+      updateQrLabel(data);
+      return;
+    }
+
+    var inst = paint();
+    if (!inst) {
+      setError(true, t('err.tooLong'));
+      noteEl.textContent = t('err.tooLong');
+      noteEl.className = 'note warn';
+      updateQrLabel(data);
+      return;
+    }
+    setError(false);
 
     var ratio = Math.min(contrast(state.fg, state.bg), contrast(state.fg2, state.bg));
+    var inverted = lum(state.fg) > lum(state.bg);
     var note = t('noteGood');
     var warn = false;
-    if (ratio < 3) {
+    if (inverted) {
+      note = t('warn.inverted');
+      warn = true;
+    } else if (ratio < 3) {
       note = t('noteLow');
       warn = true;
     } else if (ratio < 4.5) {
@@ -262,11 +340,60 @@
     }
     noteEl.textContent = note;
     noteEl.className = warn ? 'note warn' : 'note';
+
+    checkEmail();
+    updateQrLabel(data);
+  }
+
+  function updateQrLabel(data) {
+    var label = t('qrAlt') + ' · ' + t('tab.' + state.type);
+    if (data) label += ': ' + data.slice(0, 60);
+    qrHost.setAttribute('aria-label', label);
+  }
+
+  function checkEmail() {
+    var hint = $('#mailHint');
+    if (!hint) return;
+    var v = field('mailTo');
+    var bad = state.type === 'email' && v.length > 0 && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v);
+    hint.hidden = !bad;
+    if (bad) hint.textContent = t('warn.email');
   }
 
   function schedule() {
     clearTimeout(timer);
     timer = setTimeout(render, 110);
+  }
+
+  /* ---------- roving keyboard ---------- */
+
+  function setRoving(list, active) {
+    list.forEach(function (el) {
+      el.setAttribute('tabindex', el === active ? '0' : '-1');
+    });
+  }
+
+  function rovingKey(container, getItems, onActivate) {
+    container.addEventListener('keydown', function (e) {
+      var list = getItems();
+      var i = list.indexOf(document.activeElement);
+      if (i < 0) return;
+      var rtl = document.documentElement.dir === 'rtl';
+      var next = null;
+      if (e.key === 'ArrowRight') next = rtl ? i - 1 : i + 1;
+      else if (e.key === 'ArrowLeft') next = rtl ? i + 1 : i - 1;
+      else if (e.key === 'ArrowDown') next = i + 1;
+      else if (e.key === 'ArrowUp') next = i - 1;
+      else if (e.key === 'Home') next = 0;
+      else if (e.key === 'End') next = list.length - 1;
+      else return;
+      e.preventDefault();
+      if (next < 0) next = list.length - 1;
+      if (next > list.length - 1) next = 0;
+      var el = list[next];
+      el.focus();
+      if (onActivate) onActivate(el);
+    });
   }
 
   /* ---------- controls ---------- */
@@ -289,23 +416,28 @@
   function buildChips(host, items, key, draw) {
     items.forEach(function (item) {
       var b = document.createElement('button');
+      var checked = state[key] === item.id;
       b.type = 'button';
       b.className = 'chip';
       b.setAttribute('role', 'radio');
-      b.setAttribute('aria-checked', String(state[key] === item.id));
+      b.setAttribute('aria-checked', String(checked));
+      b.setAttribute('tabindex', checked ? '0' : '-1');
       b.dataset.labelKey = item.key;
       b.setAttribute('aria-label', t(item.key));
       b.title = t(item.key);
       b.innerHTML = '<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">' + draw(item) + '</svg>';
       b.addEventListener('click', function () {
         state[key] = item.id;
-        Array.prototype.forEach.call(host.children, function (c) {
-          c.setAttribute('aria-checked', String(c === b));
-        });
+        var list = Array.prototype.slice.call(host.children);
+        list.forEach(function (c) { c.setAttribute('aria-checked', String(c === b)); });
+        setRoving(list, b);
         schedule();
       });
       host.appendChild(b);
     });
+    rovingKey(host, function () {
+      return Array.prototype.slice.call(host.children);
+    }, function (el) { el.click(); });
   }
 
   buildChips($('#dotShapes'), DOT_SHAPES, 'dots', miniDots);
@@ -314,26 +446,31 @@
   var palHost = $('#palettes');
   PALETTES.forEach(function (p) {
     var b = document.createElement('button');
+    var checked = p.fg === state.fg && p.bg === state.bg && p.fg2 === state.fg2;
     b.type = 'button';
     b.className = 'pal';
     b.setAttribute('role', 'radio');
     b.dataset.labelKey = 'pal.' + p.key;
     b.setAttribute('aria-label', t('pal.' + p.key));
     b.title = t('pal.' + p.key);
-    b.setAttribute('aria-checked', String(p.fg === state.fg && p.bg === state.bg && p.fg2 === state.fg2));
+    b.setAttribute('aria-checked', String(checked));
+    b.setAttribute('tabindex', checked ? '0' : '-1');
     b.style.background = p.fg === p.fg2
       ? p.fg
       : 'linear-gradient(135deg,' + p.fg + ',' + p.fg2 + ')';
     b.addEventListener('click', function () {
       state.fg = p.fg; state.fg2 = p.fg2; state.bg = p.bg;
       $('#fg').value = p.fg; $('#fg2').value = p.fg2; $('#bg').value = p.bg;
-      Array.prototype.forEach.call(palHost.children, function (c) {
-        c.setAttribute('aria-checked', String(c === b));
-      });
+      var list = Array.prototype.slice.call(palHost.children);
+      list.forEach(function (c) { c.setAttribute('aria-checked', String(c === b)); });
+      setRoving(list, b);
       schedule();
     });
     palHost.appendChild(b);
   });
+  rovingKey(palHost, function () {
+    return Array.prototype.slice.call(palHost.children);
+  }, function (el) { el.click(); });
 
   function clearPalettes() {
     Array.prototype.forEach.call(palHost.children, function (c) {
@@ -345,30 +482,86 @@
   $('#fg2').addEventListener('input', function (e) { state.fg2 = e.target.value; clearPalettes(); schedule(); });
   $('#bg').addEventListener('input', function (e) { state.bg = e.target.value; clearPalettes(); schedule(); });
 
-  document.querySelectorAll('.segmented button').forEach(function (b) {
-    b.addEventListener('click', function () {
-      state.type = b.dataset.type;
-      document.querySelectorAll('.segmented button').forEach(function (x) {
-        x.setAttribute('aria-selected', String(x === b));
-      });
-      document.querySelectorAll('.fieldset').forEach(function (fs) {
-        fs.classList.toggle('is-active', fs.dataset.type === state.type);
-      });
-      schedule();
+  /* ---------- tabs ---------- */
+
+  var tabList = document.querySelector('.segmented');
+  var tabs = Array.prototype.slice.call(document.querySelectorAll('.segmented button'));
+
+  var indicator = document.querySelector('.tabIndicator');
+
+  function moveIndicator() {
+    if (!indicator) return;
+    var active = null;
+    for (var i = 0; i < tabs.length; i++) {
+      if (tabs[i].getAttribute('aria-selected') === 'true') { active = tabs[i]; break; }
+    }
+    if (!active) { indicator.style.opacity = '0'; return; }
+    var x = active.offsetLeft;
+    var y = active.offsetTop;
+    indicator.style.width = active.offsetWidth + 'px';
+    indicator.style.height = active.offsetHeight + 'px';
+    indicator.style.transform = 'translate(' + x + 'px,' + y + 'px)';
+    indicator.style.opacity = '1';
+  }
+
+  function selectTab(tab, focus) {
+    if (!tab) return;
+    state.type = tab.dataset.type;
+    tabs.forEach(function (x) {
+      var on = x === tab;
+      x.setAttribute('aria-selected', String(on));
+      x.setAttribute('tabindex', on ? '0' : '-1');
     });
+    document.querySelectorAll('.fieldset').forEach(function (fs) {
+      fs.classList.toggle('is-active', fs.dataset.type === state.type);
+    });
+    if (focus) tab.focus();
+    requestAnimationFrame(moveIndicator);
+    schedule();
+  }
+
+  tabs.forEach(function (b) {
+    b.addEventListener('click', function () { selectTab(b, false); });
   });
+  rovingKey(tabList, function () { return tabs; }, function (el) { selectTab(el, false); });
+
+  /* ---------- fields ---------- */
 
   document.querySelectorAll('.controls input, .controls textarea, .controls select').forEach(function (el) {
     el.addEventListener('input', schedule);
     el.addEventListener('change', schedule);
   });
 
-  function download(ext) {
-    var inst = new QRCodeStyling(options(1024));
-    inst.download({ name: 'qraft-' + state.type, extension: ext });
+  var passInput = $('#wifiPass');
+  var passToggle = $('#passToggle');
+  function syncPassToggle() {
+    var shown = passInput.type === 'text';
+    var label = shown ? t('hidePass') : t('showPass');
+    passToggle.setAttribute('aria-label', label);
+    passToggle.title = label;
+    passToggle.setAttribute('aria-pressed', String(shown));
   }
-  $('#dlPng').addEventListener('click', function () { download('png'); });
-  $('#dlSvg').addEventListener('click', function () { download('svg'); });
+  passToggle.addEventListener('click', function () {
+    passInput.type = passInput.type === 'password' ? 'text' : 'password';
+    syncPassToggle();
+  });
+
+  /* ---------- downloads ---------- */
+
+  function download(ext) {
+    if (dlPng.disabled) return;
+    var host = document.createElement('div');
+    host.style.cssText = 'position:fixed;left:-9999px;top:0';
+    document.body.appendChild(host);
+    try {
+      var inst = new QRCodeStyling(options(1024));
+      inst.append(host);
+      inst.download({ name: 'qraft-' + state.type, extension: ext });
+    } catch (e) { /* nothing to save */ }
+    setTimeout(function () { host.remove(); }, 4000);
+  }
+  dlPng.addEventListener('click', function () { download('png'); });
+  dlSvg.addEventListener('click', function () { download('svg'); });
 
   /* ---------- language ---------- */
 
@@ -395,15 +588,26 @@
     $('#langLabel').textContent = t('langOther');
     $('#langBtn').setAttribute('aria-label', lang === 'ar' ? 'Switch to English' : 'التبديل إلى العربية');
 
+    syncPassToggle();
     if (persist) {
       try { localStorage.setItem('qraft-lang', lang); } catch (e) {}
+      a11y.textContent = t('langAnnounce');
     }
     render();
+    requestAnimationFrame(moveIndicator);
   }
 
   $('#langBtn').addEventListener('click', function () {
     applyLang(lang === 'ar' ? 'en' : 'ar', true);
   });
+
+  window.addEventListener('resize', function () {
+    clearTimeout(moveIndicator._t);
+    moveIndicator._t = setTimeout(moveIndicator, 120);
+  });
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(function () { requestAnimationFrame(moveIndicator); });
+  }
 
   var saved = null;
   try { saved = localStorage.getItem('qraft-lang'); } catch (e) {}
