@@ -43,6 +43,9 @@
       showPass: 'Show password', hidePass: 'Hide password',
       'shape.rounded': 'Rounded', 'shape.soft': 'Soft', 'shape.dots': 'Dots',
       'shape.leaf': 'Leaf', 'shape.petal': 'Petal', 'shape.square': 'Square', 'shape.round': 'Round',
+      'shape.ring': 'Ring', 'shape.ringdot': 'Ring dot', 'shape.squaredot': 'Square dot',
+      logo: 'Logo', 'logo.pick': 'Upload an image', 'logo.clear': 'Remove',
+      'logo.hint': 'It sits in the centre on a white plate, and error correction goes to H.',
       'pal.ink': 'Ink', 'pal.blue': 'Blue', 'pal.indigo': 'Indigo', 'pal.teal': 'Teal',
       'pal.slate': 'Slate', 'pal.violet': 'Violet sky', 'pal.ocean': 'Ocean',
       'pal.deep': 'Deep', 'pal.mist': 'Mist'
@@ -85,6 +88,9 @@
       showPass: 'إظهار الباسورد', hidePass: 'إخفاء الباسورد',
       'shape.rounded': 'مستدير', 'shape.soft': 'ناعم', 'shape.dots': 'نقط',
       'shape.leaf': 'ورقة', 'shape.petal': 'بتلة', 'shape.square': 'مربع', 'shape.round': 'دائري',
+      'shape.ring': 'حلقة', 'shape.ringdot': 'حلقة ونقطة', 'shape.squaredot': 'مربع ونقطة',
+      logo: 'لوجو', 'logo.pick': 'ارفع صورة', 'logo.clear': 'شيل',
+      'logo.hint': 'بتقعد في النص على بلاطة بيضا، ومستوى تصحيح الأخطاء بيترفع لـH.',
       'pal.ink': 'حبر', 'pal.blue': 'أزرق', 'pal.indigo': 'نيلي', 'pal.teal': 'أخضر بحري',
       'pal.slate': 'رمادي', 'pal.violet': 'سماء بنفسجي', 'pal.ocean': 'محيط',
       'pal.deep': 'غامق', 'pal.mist': 'ضباب'
@@ -109,7 +115,10 @@
   var CORNER_SHAPES = [
     { id: 'square', key: 'shape.square', square: 'square', dot: 'square', outer: 0, inner: 0 },
     { id: 'extra-rounded', key: 'shape.soft', square: 'extra-rounded', dot: 'square', outer: 6, inner: 1 },
-    { id: 'dot', key: 'shape.round', square: 'dot', dot: 'dot', outer: 10, inner: 4 }
+    { id: 'dot', key: 'shape.round', square: 'dot', dot: 'dot', outer: 10, inner: 4 },
+    { id: 'ring', key: 'shape.ring', square: 'extra-rounded', dot: 'square', outer: 6, inner: 0 },
+    { id: 'ringdot', key: 'shape.ringdot', square: 'extra-rounded', dot: 'dot', outer: 6, inner: 4 },
+    { id: 'squaredot', key: 'shape.squaredot', square: 'square', dot: 'dot', outer: 0, inner: 4 }
   ];
 
   var PALETTES = [
@@ -130,7 +139,8 @@
     corners: 'extra-rounded',
     fg: '#0b1220',
     fg2: '#0b1220',
-    bg: '#ffffff'
+    bg: '#ffffff',
+    logo: null
   };
 
   var $ = function (sel) { return document.querySelector(sel); };
@@ -261,18 +271,23 @@
         colorStops: [{ offset: 0, color: state.fg }, { offset: 1, color: state.fg2 }]
       };
     }
-    return {
+    var opts = {
       width: size,
       height: size,
       type: 'canvas',
       data: toByteString(currentData),
       margin: Math.round(size * 0.055),
-      qrOptions: { errorCorrectionLevel: 'Q' },
+      qrOptions: { errorCorrectionLevel: state.logo ? 'H' : 'Q' },
       dotsOptions: dots,
       backgroundOptions: { color: state.bg },
       cornersSquareOptions: { type: corner.square, color: state.fg },
       cornersDotOptions: { type: corner.dot, color: state.fg }
     };
+    if (state.logo) {
+      opts.image = state.logo;
+      opts.imageOptions = { hideBackgroundDots: true, imageSize: 0.34, margin: 10, crossOrigin: 'anonymous' };
+    }
+    return opts;
   }
 
   function dpr() {
@@ -308,12 +323,13 @@
   function render() {
     var data = buildData();
     var bytes = data ? byteLength(data) : 0;
-    var tooLong = bytes > CAPACITY;
+    var cap = state.logo ? 1273 : CAPACITY;
+    var tooLong = bytes > cap;
 
     currentData = data || 'https://github.com/faresdief/qraft';
     payloadEl.textContent = data ? prettyPayload(data) : t('example');
-    countEl.textContent = (bytes || 0) + ' / ' + CAPACITY + ' ' + t('count');
-    countEl.className = bytes > CAPACITY ? 'count over' : 'count';
+    countEl.textContent = (bytes || 0) + ' / ' + cap + ' ' + t('count');
+    countEl.className = bytes > cap ? 'count over' : 'count';
 
     if (tooLong) {
       qrHost.innerHTML = '';
@@ -558,6 +574,68 @@
     passInput.type = passInput.type === 'password' ? 'text' : 'password';
     syncPassToggle();
   });
+
+  /* ---------- logo ---------- */
+
+  function plate(img) {
+    var S = 512, pad = Math.round(S * 0.16);
+    var c = document.createElement('canvas');
+    c.width = S;
+    c.height = S;
+    var x = c.getContext('2d');
+    var r = Math.round(S * 0.2);
+    x.fillStyle = '#ffffff';
+    x.beginPath();
+    if (x.roundRect) {
+      x.roundRect(0, 0, S, S, r);
+    } else {
+      x.moveTo(r, 0);
+      x.lineTo(S - r, 0);
+      x.quadraticCurveTo(S, 0, S, r);
+      x.lineTo(S, S - r);
+      x.quadraticCurveTo(S, S, S - r, S);
+      x.lineTo(r, S);
+      x.quadraticCurveTo(0, S, 0, S - r);
+      x.lineTo(0, r);
+      x.quadraticCurveTo(0, 0, r, 0);
+    }
+    x.closePath();
+    x.fill();
+    var box = S - pad * 2;
+    var k = Math.min(box / img.width, box / img.height);
+    var w = img.width * k, h = img.height * k;
+    x.drawImage(img, (S - w) / 2, (S - h) / 2, w, h);
+    return c.toDataURL('image/png');
+  }
+
+  var logoInput = document.getElementById('logoFile');
+  var logoClear = document.getElementById('logoClear');
+  if (logoInput) {
+    logoInput.addEventListener('change', function () {
+      var f = logoInput.files && logoInput.files[0];
+      if (!f) return;
+      var fr = new FileReader();
+      fr.onload = function () {
+        var img = new Image();
+        img.onload = function () {
+          try { state.logo = plate(img); } catch (e) { state.logo = null; }
+          if (logoClear) logoClear.hidden = !state.logo;
+          render();
+        };
+        img.onerror = function () { state.logo = null; render(); };
+        img.src = fr.result;
+      };
+      fr.readAsDataURL(f);
+    });
+  }
+  if (logoClear) {
+    logoClear.addEventListener('click', function () {
+      state.logo = null;
+      if (logoInput) logoInput.value = '';
+      logoClear.hidden = true;
+      render();
+    });
+  }
 
   /* ---------- downloads ---------- */
 
