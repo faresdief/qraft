@@ -23,8 +23,8 @@
     { name: 'Indigo', fg: '#4f46e5', fg2: '#4f46e5', bg: '#ffffff' },
     { name: 'Teal', fg: '#0f766e', fg2: '#0f766e', bg: '#f7fbfb' },
     { name: 'Slate', fg: '#334155', fg2: '#334155', bg: '#f1f5f9' },
-    { name: 'Violet sky', fg: '#6366f1', fg2: '#22d3ee', bg: '#ffffff' },
-    { name: 'Ocean', fg: '#0ea5e9', fg2: '#2dd4bf', bg: '#ffffff' },
+    { name: 'Violet sky', fg: '#6366f1', fg2: '#0284c7', bg: '#ffffff' },
+    { name: 'Ocean', fg: '#0369a1', fg2: '#0f766e', bg: '#ffffff' },
     { name: 'Deep', fg: '#1e293b', fg2: '#4f46e5', bg: '#eef2f8' },
     { name: 'Mist', fg: '#5b6b8c', fg2: '#5b6b8c', bg: '#f8fafc' }
   ];
@@ -129,12 +129,15 @@
 
   function options(size) {
     var solid = state.fg.toLowerCase() === state.fg2.toLowerCase();
-    var dotsColor = solid ? state.fg : {
-      type: 'linear',
-      rotation: Math.PI / 4,
-      colorStops: [{ offset: 0, color: state.fg }, { offset: 1, color: state.fg2 }]
-    };
     var corner = CORNER_SHAPES.filter(function (c) { return c.id === state.corners; })[0];
+    var dots = { type: state.dots, color: state.fg };
+    if (!solid) {
+      dots.gradient = {
+        type: 'linear',
+        rotation: Math.PI / 4,
+        colorStops: [{ offset: 0, color: state.fg }, { offset: 1, color: state.fg2 }]
+      };
+    }
     return {
       width: size,
       height: size,
@@ -142,7 +145,7 @@
       data: currentData,
       margin: Math.round(size * 0.055),
       qrOptions: { errorCorrectionLevel: 'Q' },
-      dotsOptions: { type: state.dots, color: dotsColor },
+      dotsOptions: dots,
       backgroundOptions: { color: state.bg },
       cornersSquareOptions: { type: corner.square, color: state.fg },
       cornersDotOptions: { type: corner.dot, color: state.fg }
@@ -168,12 +171,11 @@
     var ratio = Math.min(contrast(state.fg, state.bg), contrast(state.fg2, state.bg));
     var note = 'High contrast, wide quiet zone. Scans on any phone.';
     var warn = false;
-    if (ratio < 3.2) {
+    if (ratio < 3) {
       note = 'This pair is low contrast and may not scan. Try a darker front or a lighter back.';
       warn = true;
     } else if (ratio < 4.5) {
-      note = 'Contrast is on the edge. Test it with your phone before printing.';
-      warn = true;
+      note = 'Good contrast. A darker front scans faster in dim light.';
     }
     noteEl.textContent = note;
     noteEl.className = warn ? 'note warn' : 'note';
