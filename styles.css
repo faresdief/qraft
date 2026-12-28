@@ -57,16 +57,17 @@ body{
 .hero p{margin:0;color:var(--ink-2);font-size:17px;letter-spacing:-.01em}
 
 /* layout */
-.grid{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);gap:22px;align-items:start}
+.grid{display:grid;min-width:0;grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);gap:22px;align-items:start}
 .card{
+  min-width:0;
   background:var(--card);
   border:1px solid var(--line);
   border-radius:var(--radius);
   box-shadow:var(--shadow);
   padding:22px;
 }
-.controls{display:flex;flex-direction:column;gap:26px}
-.block{display:flex;flex-direction:column;gap:12px}
+.controls{display:flex;flex-direction:column;gap:26px;min-width:0}
+.block{display:flex;flex-direction:column;gap:12px;min-width:0}
 .label{
   font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;
   color:var(--ink-3);margin:0;
@@ -74,6 +75,7 @@ body{
 
 /* segmented control */
 .segmented{
+  min-width:0;
   display:flex;gap:2px;padding:3px;background:var(--bg-2);
   border-radius:14px;overflow-x:auto;scrollbar-width:none;
 }
@@ -89,11 +91,13 @@ body{
 }
 
 /* fields */
-.fields{display:flex;flex-direction:column;gap:14px}
+.fields{display:flex;flex-direction:column;gap:14px;min-width:0}
 .fieldset{display:none;flex-direction:column;gap:14px}
 .fieldset.is-active{display:flex}
 .field{display:flex;flex-direction:column;gap:7px;flex:1;min-width:0}
 .field > span{font-size:13px;font-weight:500;color:var(--ink-2)}
+input[dir="ltr"]{text-align:left}
+h1,p,.hero{overflow-wrap:break-word}
 input[type=text],input[type=url],input[type=email],input[type=tel],textarea,select{
   font:inherit;font-size:15px;color:var(--ink);
   background:var(--field);border:1px solid var(--line);border-radius:var(--radius-sm);
