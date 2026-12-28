@@ -171,6 +171,16 @@
     return d;
   }
 
+  // The encoder writes each character's low byte, so hand it UTF-8 bytes as a
+  // Latin-1 string. Phones then read Arabic, Chinese or emoji correctly.
+  function toByteString(s) {
+    if (!/[^\x00-\x7F]/.test(s)) return s;
+    var bytes = new TextEncoder().encode(s);
+    var out = '';
+    for (var i = 0; i < bytes.length; i++) out += String.fromCharCode(bytes[i]);
+    return out;
+  }
+
   function prettyPayload(d) {
     if (!d) return '';
     if (d.indexOf('WIFI:') === 0) {
@@ -217,7 +227,7 @@
       width: size,
       height: size,
       type: 'canvas',
-      data: currentData,
+      data: toByteString(currentData),
       margin: Math.round(size * 0.055),
       qrOptions: { errorCorrectionLevel: 'Q' },
       dotsOptions: dots,
