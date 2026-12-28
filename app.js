@@ -36,6 +36,7 @@
       footerLink: 'Source on GitHub',
       langOther: 'العربية',
       langAnnounce: 'Switched to English.',
+      wifiPassLabel: 'Wi-Fi password',
       qrAlt: 'QR code',
       count: 'characters',
       showPass: 'Show password', hidePass: 'Hide password',
@@ -76,6 +77,7 @@
       footerLink: 'الكود على GitHub',
       langOther: 'English',
       langAnnounce: 'تم التبديل إلى العربية.',
+      wifiPassLabel: 'كلمة سر الواي فاي',
       qrAlt: 'كود QR',
       count: 'حرف',
       showPass: 'إظهار الباسورد', hidePass: 'إخفاء الباسورد',
@@ -596,6 +598,9 @@
 
     syncPassToggle();
     render();
+    var wp = document.getElementById('wifiPass');
+    if (wp) wp.setAttribute('aria-label', t('wifiPassLabel'));
+
     if (persist) {
       try { localStorage.setItem('qraft-lang', lang); } catch (e) {}
       announce(t('langAnnounce'));
