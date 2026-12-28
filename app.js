@@ -2,31 +2,104 @@
 (function () {
   'use strict';
 
+  var I18N = {
+    en: {
+      title: 'Qraft — a quiet QR studio',
+      desc: 'Make clean, scannable QR codes for links, Wi-Fi, text and more. Choose shapes and colors that stay readable.',
+      tagline: 'A quiet QR studio',
+      h1: 'QR codes that look like they belong.',
+      sub: 'Pick a link, a Wi-Fi network, or any text. Choose a shape and a color. It stays readable.',
+      inside: "What's inside",
+      'tab.link': 'Link', 'tab.wifi': 'Wi-Fi', 'tab.text': 'Text',
+      'tab.email': 'Email', 'tab.phone': 'Phone', 'tab.sms': 'SMS',
+      'f.url': 'Web address', 'f.ssid': 'Network name', 'f.pass': 'Password',
+      'f.sec': 'Security', 'f.hidden': 'Hidden network', 'f.text': 'Text',
+      'f.to': 'To', 'f.subject': 'Subject', 'f.message': 'Message', 'f.phone': 'Phone number',
+      'sec.wpa': 'WPA / WPA2 / WPA3', 'sec.wep': 'WEP', 'sec.open': 'Open network',
+      'ph.url': 'https://example.com', 'ph.ssid': 'Home Wi-Fi', 'ph.pass': 'Password',
+      'ph.text': 'Anything you want to hand over.', 'ph.to': 'name@example.com',
+      'ph.subject': 'Hello', 'ph.message': 'Optional message',
+      dots: 'Dots', corners: 'Corners', color: 'Color',
+      front: 'Front', blend: 'Blend', back: 'Back',
+      'dl.png': 'Download PNG', 'dl.svg': 'SVG',
+      noteGood: 'High contrast, wide quiet zone. Scans on any phone.',
+      noteOk: 'Good contrast. A darker front scans faster in dim light.',
+      noteLow: 'This pair is low contrast and may not scan. Try a darker front or a lighter back.',
+      example: 'Example code. Type above to make it yours.',
+      footer: 'Codes are made in your browser. Nothing is uploaded.',
+      footerLink: 'Source on GitHub',
+      langOther: 'العربية',
+      'shape.rounded': 'Rounded', 'shape.soft': 'Soft', 'shape.dots': 'Dots',
+      'shape.leaf': 'Leaf', 'shape.petal': 'Petal', 'shape.square': 'Square', 'shape.round': 'Round',
+      'pal.ink': 'Ink', 'pal.blue': 'Blue', 'pal.indigo': 'Indigo', 'pal.teal': 'Teal',
+      'pal.slate': 'Slate', 'pal.violet': 'Violet sky', 'pal.ocean': 'Ocean',
+      'pal.deep': 'Deep', 'pal.mist': 'Mist'
+    },
+    ar: {
+      title: 'Qraft — استوديو QR هادي',
+      desc: 'اعمل أكواد QR نضيفة ومقروءة للينكات والواي فاي والنصوص. اختار الشكل واللون والكود يفضل يتقرأ.',
+      tagline: 'استوديو QR هادي',
+      h1: 'أكواد QR شكلها يليق.',
+      sub: 'اختار لينك، شبكة واي فاي، أو أي نص. واختار الشكل واللون. والكود يفضل مقروء.',
+      inside: 'الكود فيه إيه',
+      'tab.link': 'لينك', 'tab.wifi': 'واي فاي', 'tab.text': 'نص',
+      'tab.email': 'إيميل', 'tab.phone': 'تليفون', 'tab.sms': 'رسالة',
+      'f.url': 'اللينك', 'f.ssid': 'اسم الشبكة', 'f.pass': 'الباسورد',
+      'f.sec': 'نوع الحماية', 'f.hidden': 'شبكة مخفية', 'f.text': 'النص',
+      'f.to': 'إلى', 'f.subject': 'الموضوع', 'f.message': 'الرسالة', 'f.phone': 'رقم التليفون',
+      'sec.wpa': 'WPA / WPA2 / WPA3', 'sec.wep': 'WEP', 'sec.open': 'شبكة مفتوحة',
+      'ph.url': 'https://example.com', 'ph.ssid': 'واي فاي البيت', 'ph.pass': 'الباسورد',
+      'ph.text': 'أي حاجة عايز تسلمها.', 'ph.to': 'name@example.com',
+      'ph.subject': 'أهلاً', 'ph.message': 'رسالة اختيارية',
+      dots: 'النقط', corners: 'الأركان', color: 'اللون',
+      front: 'الأمامي', blend: 'التدرج', back: 'الخلفي',
+      'dl.png': 'نزّل PNG', 'dl.svg': 'SVG',
+      noteGood: 'تباين عالي ومساحة قراءة واسعة. بيتقرأ على أي موبايل.',
+      noteOk: 'تباين كويس. لون أمامي أغمق بيتقرأ أسرع في الإضاءة الهادية.',
+      noteLow: 'التباين ضعيف وممكن الكود ميتقراش. جرب لون أمامي أغمق أو خلفية أفتح.',
+      example: 'كود مثال. اكتب فوق عشان يبقى بتاعك.',
+      footer: 'الأكواد بتتعمل في المتصفح. مفيش حاجة بتترفع.',
+      footerLink: 'الكود على GitHub',
+      langOther: 'English',
+      'shape.rounded': 'مستدير', 'shape.soft': 'ناعم', 'shape.dots': 'نقط',
+      'shape.leaf': 'ورقة', 'shape.petal': 'بتلة', 'shape.square': 'مربع', 'shape.round': 'دائري',
+      'pal.ink': 'حبر', 'pal.blue': 'أزرق', 'pal.indigo': 'نيلي', 'pal.teal': 'أخضر بحري',
+      'pal.slate': 'رمادي', 'pal.violet': 'سماء بنفسجي', 'pal.ocean': 'محيط',
+      'pal.deep': 'غامق', 'pal.mist': 'ضباب'
+    }
+  };
+
+  var lang = 'en';
+  function t(key) {
+    var d = I18N[lang];
+    return (d && d[key]) || I18N.en[key] || key;
+  }
+
   var DOT_SHAPES = [
-    { id: 'rounded', label: 'Rounded', rx: 1.6 },
-    { id: 'extra-rounded', label: 'Soft', rx: 3.2 },
-    { id: 'dots', label: 'Dots', rx: 3.6 },
-    { id: 'classy', label: 'Leaf', rx: 'classy' },
-    { id: 'classy-rounded', label: 'Petal', rx: 'petal' },
-    { id: 'square', label: 'Square', rx: 0 }
+    { id: 'rounded', key: 'shape.rounded', rx: 1.6 },
+    { id: 'extra-rounded', key: 'shape.soft', rx: 3.2 },
+    { id: 'dots', key: 'shape.dots', rx: 3.6 },
+    { id: 'classy', key: 'shape.leaf', rx: 'classy' },
+    { id: 'classy-rounded', key: 'shape.petal', rx: 'petal' },
+    { id: 'square', key: 'shape.square', rx: 0 }
   ];
 
   var CORNER_SHAPES = [
-    { id: 'square', label: 'Square', square: 'square', dot: 'square', outer: 0, inner: 0 },
-    { id: 'extra-rounded', label: 'Soft', square: 'extra-rounded', dot: 'square', outer: 6, inner: 1 },
-    { id: 'dot', label: 'Round', square: 'dot', dot: 'dot', outer: 10, inner: 4 }
+    { id: 'square', key: 'shape.square', square: 'square', dot: 'square', outer: 0, inner: 0 },
+    { id: 'extra-rounded', key: 'shape.soft', square: 'extra-rounded', dot: 'square', outer: 6, inner: 1 },
+    { id: 'dot', key: 'shape.round', square: 'dot', dot: 'dot', outer: 10, inner: 4 }
   ];
 
   var PALETTES = [
-    { name: 'Ink', fg: '#0b1220', fg2: '#0b1220', bg: '#ffffff' },
-    { name: 'Blue', fg: '#0a84ff', fg2: '#0a84ff', bg: '#ffffff' },
-    { name: 'Indigo', fg: '#4f46e5', fg2: '#4f46e5', bg: '#ffffff' },
-    { name: 'Teal', fg: '#0f766e', fg2: '#0f766e', bg: '#f7fbfb' },
-    { name: 'Slate', fg: '#334155', fg2: '#334155', bg: '#f1f5f9' },
-    { name: 'Violet sky', fg: '#6366f1', fg2: '#0284c7', bg: '#ffffff' },
-    { name: 'Ocean', fg: '#0369a1', fg2: '#0f766e', bg: '#ffffff' },
-    { name: 'Deep', fg: '#1e293b', fg2: '#4f46e5', bg: '#eef2f8' },
-    { name: 'Mist', fg: '#5b6b8c', fg2: '#5b6b8c', bg: '#f8fafc' }
+    { key: 'ink', fg: '#0b1220', fg2: '#0b1220', bg: '#ffffff' },
+    { key: 'blue', fg: '#0a84ff', fg2: '#0a84ff', bg: '#ffffff' },
+    { key: 'indigo', fg: '#4f46e5', fg2: '#4f46e5', bg: '#ffffff' },
+    { key: 'teal', fg: '#0f766e', fg2: '#0f766e', bg: '#f7fbfb' },
+    { key: 'slate', fg: '#334155', fg2: '#334155', bg: '#f1f5f9' },
+    { key: 'violet', fg: '#6366f1', fg2: '#0284c7', bg: '#ffffff' },
+    { key: 'ocean', fg: '#0369a1', fg2: '#0f766e', bg: '#ffffff' },
+    { key: 'deep', fg: '#1e293b', fg2: '#4f46e5', bg: '#eef2f8' },
+    { key: 'mist', fg: '#5b6b8c', fg2: '#5b6b8c', bg: '#f8fafc' }
   ];
 
   var state = {
@@ -99,7 +172,7 @@
   }
 
   function prettyPayload(d) {
-    if (!d) return 'Nothing to encode yet.';
+    if (!d) return '';
     if (d.indexOf('WIFI:') === 0) {
       return d.replace(/P:((?:\\.|[^;])*)/, function (m, p) {
         return 'P:' + (p ? '•'.repeat(Math.min(p.length, 12)) : '');
@@ -127,6 +200,8 @@
 
   /* ---------- rendering ---------- */
 
+  var currentData = '';
+
   function options(size) {
     var solid = state.fg.toLowerCase() === state.fg2.toLowerCase();
     var corner = CORNER_SHAPES.filter(function (c) { return c.id === state.corners; })[0];
@@ -152,8 +227,6 @@
     };
   }
 
-  var currentData = '';
-
   function paint() {
     qrHost.innerHTML = '';
     var inst = new QRCodeStyling(options(320));
@@ -165,17 +238,17 @@
   function render() {
     var data = buildData();
     currentData = data || 'https://github.com/faresdief/qraft';
-    payloadEl.textContent = data ? prettyPayload(data) : 'Example code. Type above to make it yours.';
+    payloadEl.textContent = data ? prettyPayload(data) : t('example');
     paint();
 
     var ratio = Math.min(contrast(state.fg, state.bg), contrast(state.fg2, state.bg));
-    var note = 'High contrast, wide quiet zone. Scans on any phone.';
+    var note = t('noteGood');
     var warn = false;
     if (ratio < 3) {
-      note = 'This pair is low contrast and may not scan. Try a darker front or a lighter back.';
+      note = t('noteLow');
       warn = true;
     } else if (ratio < 4.5) {
-      note = 'Good contrast. A darker front scans faster in dim light.';
+      note = t('noteOk');
     }
     noteEl.textContent = note;
     noteEl.className = warn ? 'note warn' : 'note';
@@ -210,8 +283,9 @@
       b.className = 'chip';
       b.setAttribute('role', 'radio');
       b.setAttribute('aria-checked', String(state[key] === item.id));
-      b.setAttribute('aria-label', item.label);
-      b.title = item.label;
+      b.dataset.labelKey = item.key;
+      b.setAttribute('aria-label', t(item.key));
+      b.title = t(item.key);
       b.innerHTML = '<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">' + draw(item) + '</svg>';
       b.addEventListener('click', function () {
         state[key] = item.id;
@@ -233,8 +307,9 @@
     b.type = 'button';
     b.className = 'pal';
     b.setAttribute('role', 'radio');
-    b.setAttribute('aria-label', p.name);
-    b.title = p.name;
+    b.dataset.labelKey = 'pal.' + p.key;
+    b.setAttribute('aria-label', t('pal.' + p.key));
+    b.title = t('pal.' + p.key);
     b.setAttribute('aria-checked', String(p.fg === state.fg && p.bg === state.bg && p.fg2 === state.fg2));
     b.style.background = p.fg === p.fg2
       ? p.fg
@@ -280,11 +355,48 @@
 
   function download(ext) {
     var inst = new QRCodeStyling(options(1024));
-    var name = 'qraft-' + state.type;
-    inst.download({ name: name, extension: ext });
+    inst.download({ name: 'qraft-' + state.type, extension: ext });
   }
   $('#dlPng').addEventListener('click', function () { download('png'); });
   $('#dlSvg').addEventListener('click', function () { download('svg'); });
 
-  render();
+  /* ---------- language ---------- */
+
+  function applyLang(next, persist) {
+    lang = next === 'ar' ? 'ar' : 'en';
+    document.documentElement.lang = lang;
+    document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+    document.title = t('title');
+    var md = document.querySelector('meta[name="description"]');
+    if (md) md.setAttribute('content', t('desc'));
+
+    document.querySelectorAll('[data-i18n]').forEach(function (el) {
+      el.textContent = t(el.dataset.i18n);
+    });
+    document.querySelectorAll('[data-i18n-ph]').forEach(function (el) {
+      el.setAttribute('placeholder', t(el.dataset.i18nPh));
+    });
+    document.querySelectorAll('[data-label-key]').forEach(function (el) {
+      var label = t(el.dataset.labelKey);
+      el.setAttribute('aria-label', label);
+      el.title = label;
+    });
+
+    $('#langLabel').textContent = t('langOther');
+    $('#langBtn').setAttribute('aria-label', lang === 'ar' ? 'Switch to English' : 'التبديل إلى العربية');
+
+    if (persist) {
+      try { localStorage.setItem('qraft-lang', lang); } catch (e) {}
+    }
+    render();
+  }
+
+  $('#langBtn').addEventListener('click', function () {
+    applyLang(lang === 'ar' ? 'en' : 'ar', true);
+  });
+
+  var saved = null;
+  try { saved = localStorage.getItem('qraft-lang'); } catch (e) {}
+  var start = saved || ((navigator.language || 'en').toLowerCase().indexOf('ar') === 0 ? 'ar' : 'en');
+  applyLang(start, false);
 })();

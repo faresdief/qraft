@@ -36,6 +36,14 @@ body{
 .brand{display:flex;align-items:center;gap:10px;font-weight:600;font-size:17px;letter-spacing:-.01em}
 .mark{width:28px;height:28px;color:var(--accent);display:block}
 .tag{font-size:13px;color:var(--ink-3);letter-spacing:.01em}
+.topright{display:flex;align-items:center;gap:12px}
+.langbtn{
+  display:inline-flex;align-items:center;gap:6px;font:inherit;font-size:13px;font-weight:500;
+  color:var(--ink-2);background:#fff;border:1px solid var(--line);border-radius:999px;
+  padding:7px 12px 7px 10px;cursor:pointer;transition:border-color .18s,color .18s,background .18s;
+}
+.langbtn:hover{border-color:var(--line-2);color:var(--ink);background:#fbfcfe}
+.langbtn svg{width:15px;height:15px;opacity:.65;flex:none}
 
 /* hero */
 .hero{max-width:640px;margin-bottom:34px}
@@ -148,7 +156,7 @@ input:focus,textarea:focus,select:focus{
 #qr{line-height:0}
 #qr canvas,#qr svg{width:min(320px,100%);height:auto;display:block;border-radius:6px}
 .payload{
-  margin:0;font-size:12px;color:var(--ink-3);
+  margin:0;font-size:12px;color:var(--ink-3);unicode-bidi:plaintext;text-align:start;
   font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
   background:var(--field);border:1px solid var(--line);border-radius:10px;padding:8px 10px;
@@ -182,4 +190,24 @@ footer a:hover{color:var(--ink-2)}
   #qr canvas,#qr svg{width:min(260px,68vw)}
   .chips{gap:7px}
   .chip{width:46px;height:46px;border-radius:12px}
+}
+
+/* Arabic / RTL */
+html[dir="rtl"] body{
+  font-family:"SF Arabic","Geeza Pro","Noto Sans Arabic","Noto Naskh Arabic","Segoe UI",Tahoma,system-ui,sans-serif;
+}
+html[dir="rtl"] h1{letter-spacing:-.01em;line-height:1.2}
+html[dir="rtl"] .hero p{letter-spacing:0;font-size:16.5px;line-height:1.65}
+html[dir="rtl"] .label{letter-spacing:.02em}
+html[dir="rtl"] select{
+  background-position:left 13px center;
+  padding-right:13px;padding-left:34px;
+}
+html[dir="rtl"] .check{padding-bottom:11px}
+html[dir="rtl"] .langbtn{padding:7px 10px 7px 12px}
+html[dir="rtl"] .payload{direction:ltr;text-align:left}
+html[dir="rtl"] .note{line-height:1.6}
+
+@media (max-width:560px){
+  .tag{display:none}
 }
