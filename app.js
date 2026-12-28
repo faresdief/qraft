@@ -565,6 +565,12 @@
 
   /* ---------- language ---------- */
 
+  function announce(message) {
+    if (!a11y) return;
+    a11y.textContent = '';
+    requestAnimationFrame(function () { a11y.textContent = message; });
+  }
+
   function applyLang(next, persist) {
     lang = next === 'ar' ? 'ar' : 'en';
     document.documentElement.lang = lang;
@@ -589,11 +595,11 @@
     $('#langBtn').setAttribute('aria-label', lang === 'ar' ? 'Switch to English' : 'التبديل إلى العربية');
 
     syncPassToggle();
+    render();
     if (persist) {
       try { localStorage.setItem('qraft-lang', lang); } catch (e) {}
-      a11y.textContent = t('langAnnounce');
+      announce(t('langAnnounce'));
     }
-    render();
     requestAnimationFrame(moveIndicator);
   }
 
