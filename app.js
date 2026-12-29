@@ -22,6 +22,8 @@
       'ph.text': 'Anything you want to hand over.', 'ph.to': 'name@example.com',
       'ph.subject': 'Hello', 'ph.message': 'Optional message', 'ph.phone': '+20 100 000 0000',
       dots: 'Dots', corners: 'Corners', color: 'Color',
+      presets: 'Presets', custom: 'Custom', customHint: 'Fine-tune each colour yourself.',
+      'preset.classic': 'Classic', 'preset.soft': 'Soft', 'preset.bold': 'Bold', 'preset.night': 'Night',
       front: 'Front', blend: 'Blend', back: 'Back',
       grad: 'Direction', 'grad.linear': 'Linear', 'grad.radial': 'Radial',
       'grad.show': 'Direction options shown: linear or radial.',
@@ -77,6 +79,8 @@
       'ph.text': 'أي حاجة عايز تسلمها.', 'ph.to': 'name@example.com',
       'ph.subject': 'أهلاً', 'ph.message': 'رسالة اختيارية', 'ph.phone': '+20 100 000 0000',
       dots: 'النقط', corners: 'الأركان', color: 'اللون',
+      presets: 'تصميمات جاهزة', custom: 'مخصص', customHint: 'اضبط كل لون بنفسك.',
+      'preset.classic': 'كلاسيك', 'preset.soft': 'ناعم', 'preset.bold': 'عريض', 'preset.night': 'ليلي',
       front: 'الأمامي', blend: 'التدرج', back: 'الخلفي',
       grad: 'الاتجاه', 'grad.linear': 'خطي', 'grad.radial': 'دائري',
       'grad.show': 'ظهر اختيار اتجاه التدرج: خطي أو دائري.',
@@ -395,6 +399,12 @@
     noteEl.textContent = note;
     noteEl.className = warn ? 'note warn' : 'note';
 
+    var solidNow = state.fg.toLowerCase() === state.fg2.toLowerCase();
+    var blendInput = $('#fg2');
+    if (blendInput) {
+      blendInput.setAttribute('aria-disabled', String(solidNow));
+      blendInput.parentNode.classList.toggle('isSolid', solidNow);
+    }
     if (gradBlock) {
       var showGrad = state.fg.toLowerCase() !== state.fg2.toLowerCase();
       if (showGrad && gradBlock.hidden) announce(t('grad.show'));
@@ -633,16 +643,16 @@
   }
 
   function miniDots(shape) {
-    var cells = [[3, 3], [13.5, 3], [3, 13.5], [13.5, 13.5]];
+    var cells = [[2, 2], [9, 2], [16, 2], [2, 9], [9, 9], [16, 9], [2, 16], [9, 16], [16, 16]];
     if (shape.custom) {
       return cells.map(function (c) {
-        return '<path class="mini" d="' + modulePath(shape.custom, c[0], c[1], 7.5) + '"/>';
+        return '<path class="mini" d="' + modulePath(shape.custom, c[0], c[1], 6) + '"/>';
       }).join('');
     }
     var rx = shape.rx;
     return cells.map(function (c, i) {
-      var r = rx === 'classy' ? (i % 3 === 0 ? 4 : 0) : rx === 'petal' ? (i % 2 ? 0 : 3.6) : rx;
-      return '<rect class="mini" x="' + c[0] + '" y="' + c[1] + '" width="7.5" height="7.5" rx="' + r + '"/>';
+      var r = rx === 'classy' ? (i % 3 === 0 ? 3.2 : 0) : rx === 'petal' ? (i % 2 ? 0 : 2.8) : rx * 0.8;
+      return '<rect class="mini" x="' + c[0] + '" y="' + c[1] + '" width="6" height="6" rx="' + r + '"/>';
     }).join('');
   }
 
@@ -662,9 +672,12 @@
       b.setAttribute('aria-checked', String(checked));
       b.setAttribute('tabindex', checked ? '0' : '-1');
       b.dataset.labelKey = item.key;
+      b.dataset.id = item.id;
       b.setAttribute('aria-label', t(item.key));
       b.title = t(item.key);
-      b.innerHTML = '<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">' + draw(item) + '</svg>';
+      b.innerHTML = '<svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true">' + draw(item) + '</svg><span class="chipLabel"></span>';
+    b.querySelector('.chipLabel').textContent = t(item.key);
+    b.querySelector('.chipLabel').setAttribute('data-i18n', item.key);
       b.addEventListener('click', function () {
         state[key] = item.id;
         var list = Array.prototype.slice.call(host.children);
@@ -677,6 +690,57 @@
     rovingKey(host, function () {
       return Array.prototype.slice.call(host.children);
     }, function (el) { el.click(); });
+  }
+
+  var PRESETS = [
+    { id: 'classic', key: 'preset.classic', dots: 'square', corners: 'square', fg: '#0b1220', fg2: '#0b1220', bg: '#ffffff' },
+    { id: 'soft', key: 'preset.soft', dots: 'extra-rounded', corners: 'extra-rounded', fg: '#0b1220', fg2: '#0b1220', bg: '#ffffff' },
+    { id: 'bold', key: 'preset.bold', dots: 'square', corners: 'dot', fg: '#000000', fg2: '#000000', bg: '#ffffff' },
+    { id: 'night', key: 'preset.night', dots: 'classy-rounded', corners: 'ring', fg: '#1e293b', fg2: '#4f46e5', bg: '#eef2f8' }
+  ];
+
+  var presetHost = $('#presets');
+
+  function markChecked(host, el) {
+    Array.prototype.forEach.call(host.children, function (c) {
+      c.setAttribute('aria-checked', String(c === el));
+      c.setAttribute('tabindex', c === el ? '0' : '-1');
+    });
+  }
+
+  function applyPreset(p, el) {
+    state.dots = p.dots;
+    state.corners = p.corners;
+    state.fg = p.fg;
+    state.fg2 = p.fg2;
+    state.bg = p.bg;
+    $('#fg').value = p.fg;
+    $('#fg2').value = p.fg2;
+    $('#bg').value = p.bg;
+    markChecked($('#dotShapes'), Array.prototype.filter.call($('#dotShapes').children, function (c) { return c.dataset.id === p.dots; })[0]);
+    markChecked($('#cornerShapes'), Array.prototype.filter.call($('#cornerShapes').children, function (c) { return c.dataset.id === p.corners; })[0]);
+    Array.prototype.forEach.call(presetHost.children, function (c) {
+      c.setAttribute('aria-pressed', String(c === el));
+      c.setAttribute('tabindex', c === el ? '0' : '-1');
+    });
+    clearPalettes();
+    schedule();
+  }
+
+  if (presetHost) {
+    PRESETS.forEach(function (p) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'preset';
+      b.dataset.preset = p.id;
+      b.dataset.labelKey = p.key;
+      b.setAttribute('aria-pressed', 'false');
+      b.setAttribute('tabindex', '-1');
+      b.innerHTML = '<i style="background:' + (p.fg === p.fg2 ? p.fg : 'linear-gradient(135deg,' + p.fg + ',' + p.fg2 + ')') + '"></i><span data-i18n="' + p.key + '"></span>';
+      b.querySelector('span').textContent = t(p.key);
+      b.addEventListener('click', function () { applyPreset(p, b); });
+      presetHost.appendChild(b);
+    });
   }
 
   buildChips($('#dotShapes'), DOT_SHAPES, 'dots', miniDots);
