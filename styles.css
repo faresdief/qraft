@@ -369,6 +369,7 @@ html[dir="rtl"] .note{line-height:1.65}
 
 /* gradient direction chips */
 .gradBlock{margin-top:12px;display:flex;flex-direction:column;gap:7px}
+.gradBlock[hidden]{display:none}
 .gradLabel{font-size:12px;color:var(--ink-3);font-weight:500}
 .gradRow{margin-top:0}
 .chipGrad{width:auto;min-width:52px;padding:0 14px;display:inline-flex;align-items:center;gap:8px}
