@@ -23,7 +23,11 @@
       'ph.subject': 'Hello', 'ph.message': 'Optional message', 'ph.phone': '+20 100 000 0000',
       dots: 'Dots', corners: 'Corners', color: 'Color',
       front: 'Front', blend: 'Blend', back: 'Back',
-      grad: 'Gradient', 'grad.linear': 'Linear', 'grad.radial': 'Radial',
+      grad: 'Direction', 'grad.linear': 'Linear', 'grad.radial': 'Radial',
+      'grad.show': 'Direction options shown: linear or radial.',
+      'logo.badtype': "That file isn't an image. Use PNG, JPG, WebP or SVG.",
+      'logo.big': 'That image is over 5 MB. Use a smaller file.',
+      'logo.broken': "That image couldn't be loaded. Try another file.",
       'dl.png': 'Download PNG', 'dl.svg': 'SVG',
       noteGood: 'High contrast, wide quiet zone. Scans on any phone.',
       noteOk: 'Good contrast. A darker front scans faster in dim light.',
@@ -70,7 +74,11 @@
       'ph.subject': 'أهلاً', 'ph.message': 'رسالة اختيارية', 'ph.phone': '+20 100 000 0000',
       dots: 'النقط', corners: 'الأركان', color: 'اللون',
       front: 'الأمامي', blend: 'التدرج', back: 'الخلفي',
-      grad: 'اتجاه التدرج', 'grad.linear': 'خطي', 'grad.radial': 'دائري',
+      grad: 'الاتجاه', 'grad.linear': 'خطي', 'grad.radial': 'دائري',
+      'grad.show': 'ظهر اختيار اتجاه التدرج: خطي أو دائري.',
+      'logo.badtype': 'الملف ده مش صورة. استخدم PNG أو JPG أو WebP أو SVG.',
+      'logo.big': 'الصورة أكبر من 5 ميجا. استخدم ملف أصغر.',
+      'logo.broken': 'الصورة مش بتتحمل. جرّب ملف تاني.',
       'dl.png': 'نزّل PNG', 'dl.svg': 'SVG',
       noteGood: 'تباين عالي ومساحة قراءة واسعة. بيتقرأ على أي موبايل.',
       noteOk: 'تباين كويس. لون أمامي أغمق بيتقرأ أسرع في الإضاءة الهادية.',
@@ -372,7 +380,11 @@
     noteEl.textContent = note;
     noteEl.className = warn ? 'note warn' : 'note';
 
-    if (gradHost) gradHost.hidden = state.fg.toLowerCase() === state.fg2.toLowerCase();
+    if (gradBlock) {
+      var showGrad = state.fg.toLowerCase() !== state.fg2.toLowerCase();
+      if (showGrad && gradBlock.hidden) announce(t('grad.show'));
+      gradBlock.hidden = !showGrad;
+    }
 
     var ch = document.getElementById('cornerHint');
     if (ch) {
@@ -484,6 +496,7 @@
   buildChips($('#cornerShapes'), CORNER_SHAPES, 'corners', miniCorners);
 
   var gradHost = $('#gradRow');
+  var gradBlock = $('#gradBlock');
   [['linear', 'grad.linear'], ['radial', 'grad.radial']].forEach(function (g) {
     var b = document.createElement('button');
     b.type = 'button';
@@ -493,7 +506,8 @@
     b.setAttribute('role', 'radio');
     b.setAttribute('aria-checked', String(state.grad === g[0]));
     b.setAttribute('tabindex', state.grad === g[0] ? '0' : '-1');
-    b.innerHTML = '<i aria-hidden="true"></i>';
+    b.innerHTML = '<i aria-hidden="true"></i><span></span>';
+    b.querySelector('span').textContent = t(g[1]);
     b.addEventListener('click', function () {
       state.grad = g[0];
       Array.prototype.forEach.call(gradHost.children, function (c) {
@@ -643,20 +657,47 @@
 
   var logoInput = document.getElementById('logoFile');
   var logoClear = document.getElementById('logoClear');
+  var logoMsg = document.getElementById('logoMsg');
+  var LOGO_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/svg+xml'];
+  var LOGO_MAX = 5 * 1024 * 1024;
+
+  function logoMessage(message) {
+    if (logoMsg) logoMsg.textContent = message || '';
+  }
+
   if (logoInput) {
     logoInput.addEventListener('change', function () {
       var f = logoInput.files && logoInput.files[0];
       if (!f) return;
+      logoMessage('');
+      if (LOGO_TYPES.indexOf(f.type) === -1) {
+        logoMessage(t('logo.badtype'));
+        logoInput.value = '';
+        return;
+      }
+      if (f.size > LOGO_MAX) {
+        logoMessage(t('logo.big'));
+        logoInput.value = '';
+        return;
+      }
       var fr = new FileReader();
       fr.onload = function () {
         var img = new Image();
         img.onload = function () {
           try { state.logo = plate(img); } catch (e) { state.logo = null; }
           if (logoClear) logoClear.hidden = !state.logo;
+          logoMessage(state.logo ? '' : t('logo.broken'));
           render();
         };
-        img.onerror = function () { state.logo = null; render(); };
+        img.onerror = function () {
+          logoMessage(t('logo.broken'));
+          logoInput.value = '';
+        };
         img.src = fr.result;
+      };
+      fr.onerror = function () {
+        logoMessage(t('logo.broken'));
+        logoInput.value = '';
       };
       fr.readAsDataURL(f);
     });
