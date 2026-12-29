@@ -23,6 +23,7 @@
       'ph.subject': 'Hello', 'ph.message': 'Optional message', 'ph.phone': '+20 100 000 0000',
       dots: 'Dots', corners: 'Corners', color: 'Color',
       front: 'Front', blend: 'Blend', back: 'Back',
+      grad: 'Gradient', 'grad.linear': 'Linear', 'grad.radial': 'Radial',
       'dl.png': 'Download PNG', 'dl.svg': 'SVG',
       noteGood: 'High contrast, wide quiet zone. Scans on any phone.',
       noteOk: 'Good contrast. A darker front scans faster in dim light.',
@@ -69,6 +70,7 @@
       'ph.subject': 'أهلاً', 'ph.message': 'رسالة اختيارية', 'ph.phone': '+20 100 000 0000',
       dots: 'النقط', corners: 'الأركان', color: 'اللون',
       front: 'الأمامي', blend: 'التدرج', back: 'الخلفي',
+      grad: 'اتجاه التدرج', 'grad.linear': 'خطي', 'grad.radial': 'دائري',
       'dl.png': 'نزّل PNG', 'dl.svg': 'SVG',
       noteGood: 'تباين عالي ومساحة قراءة واسعة. بيتقرأ على أي موبايل.',
       noteOk: 'تباين كويس. لون أمامي أغمق بيتقرأ أسرع في الإضاءة الهادية.',
@@ -141,6 +143,7 @@
     fg: '#0b1220',
     fg2: '#0b1220',
     bg: '#ffffff',
+    grad: 'linear',
     logo: null
   };
 
@@ -267,8 +270,8 @@
     var dots = { type: state.dots, color: state.fg };
     if (!solid) {
       dots.gradient = {
-        type: 'linear',
-        rotation: Math.PI / 4,
+        type: state.grad === 'radial' ? 'radial' : 'linear',
+        rotation: state.grad === 'radial' ? 0 : Math.PI / 4,
         colorStops: [{ offset: 0, color: state.fg }, { offset: 1, color: state.fg2 }]
       };
     }
@@ -368,6 +371,8 @@
     if (unscannable) { note = t('err.contrast'); warn = true; }
     noteEl.textContent = note;
     noteEl.className = warn ? 'note warn' : 'note';
+
+    if (gradHost) gradHost.hidden = state.fg.toLowerCase() === state.fg2.toLowerCase();
 
     var ch = document.getElementById('cornerHint');
     if (ch) {
@@ -477,6 +482,28 @@
 
   buildChips($('#dotShapes'), DOT_SHAPES, 'dots', miniDots);
   buildChips($('#cornerShapes'), CORNER_SHAPES, 'corners', miniCorners);
+
+  var gradHost = $('#gradRow');
+  [['linear', 'grad.linear'], ['radial', 'grad.radial']].forEach(function (g) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'chip chipGrad';
+    b.dataset.grad = g[0];
+    b.dataset.labelKey = g[1];
+    b.setAttribute('role', 'radio');
+    b.setAttribute('aria-checked', String(state.grad === g[0]));
+    b.setAttribute('tabindex', state.grad === g[0] ? '0' : '-1');
+    b.innerHTML = '<i aria-hidden="true"></i>';
+    b.addEventListener('click', function () {
+      state.grad = g[0];
+      Array.prototype.forEach.call(gradHost.children, function (c) {
+        c.setAttribute('aria-checked', String(c === b));
+        c.setAttribute('tabindex', c === b ? '0' : '-1');
+      });
+      schedule();
+    });
+    gradHost.appendChild(b);
+  });
 
   var palHost = $('#palettes');
   PALETTES.forEach(function (p) {
