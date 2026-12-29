@@ -307,7 +307,7 @@
     };
     if (state.logo) {
       opts.image = state.logo;
-      opts.imageOptions = { hideBackgroundDots: true, imageSize: 0.34, margin: 10, crossOrigin: 'anonymous' };
+      opts.imageOptions = { hideBackgroundDots: true, imageSize: 0.36, margin: 2, crossOrigin: 'anonymous' };
     }
     return opts;
   }
@@ -523,7 +523,7 @@
 
   function logoBox(size) {
     if (!state.logo) return null;
-    var side = size * 0.34 + 20;
+    var side = size * 0.36 + 4;
     var start = (size - side) / 2;
     return { x0: start, y0: start, x1: start + side, y1: start + side };
   }
@@ -805,7 +805,7 @@
   /* ---------- logo ---------- */
 
   function plate(img) {
-    var S = 512, pad = Math.round(S * 0.16);
+    var S = 512, pad = Math.round(S * 0.05);
     var c = document.createElement('canvas');
     c.width = S;
     c.height = S;
