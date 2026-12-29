@@ -398,9 +398,10 @@
 
     var ch = document.getElementById('cornerHint');
     if (ch) {
-      var picky = state.corners === 'squaredot' || state.dots === 'star';
+      var customDots = CUSTOM_DOTS[state.dots];
+      var picky = state.corners === 'squaredot' || customDots;
       ch.hidden = !picky;
-      if (picky) ch.textContent = state.dots === 'star' ? t('shape.picky') : t('corner.picky');
+      if (picky) ch.textContent = customDots ? t('shape.picky') : t('corner.picky');
     }
 
     checkEmail();
@@ -555,18 +556,9 @@
   }
 
   function customReady(inst, size, tries) {
-    if ((tries || 0) > 14) return;
-    var done = false;
-    try {
-      var p = inst && inst._canvasDrawingPromise;
-      if (p && typeof p.then === 'function') {
-        p.then(function () {
-          done = true;
-          if (inst._domCanvas) drawCustomModules(inst, size);
-        }, function () {});
-      }
-    } catch (e) {}
-    setTimeout(function () { if (!done) customReady(inst, size, (tries || 0) + 1); }, 80);
+    if (drawCustomModules(inst, size)) return;
+    if ((tries || 0) > 12) return;
+    setTimeout(function () { customReady(inst, size, (tries || 0) + 1); }, 60);
   }
 
   function saveUrl(url, name) {
