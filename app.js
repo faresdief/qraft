@@ -24,7 +24,7 @@
       dots: 'Dots', corners: 'Corners', color: 'Color',
       front: 'Front', blend: 'Blend', back: 'Back',
       grad: 'Direction', 'grad.linear': 'Linear', 'grad.radial': 'Radial',
-      'grad.show': 'Gradient direction options available.',
+      'grad.show': 'Direction options shown: linear or radial.',
       'logo.badtype': "That file isn't an image. Use PNG, JPG, WebP or SVG.",
       'logo.big': 'That image is over 5 MB. Use a smaller file.',
       'logo.broken': "That image couldn't be loaded. Try another file.",
@@ -49,6 +49,8 @@
       'shape.rounded': 'Rounded', 'shape.soft': 'Soft', 'shape.dots': 'Dots',
       'shape.leaf': 'Leaf', 'shape.petal': 'Petal', 'shape.square': 'Square', 'shape.round': 'Round',
       'shape.ring': 'Ring', 'shape.ringdot': 'Ring dot', 'shape.squaredot': 'Square dot',
+      'shape.diamond': 'Diamond', 'shape.star': 'Star', 'shape.blob': 'Blob',
+      'shape.picky': 'Some scanners are picky with this dot shape. Test it before you print.',
       'corner.picky': 'Some scanners are picky with this corner. Test it before you print.',
       logo: 'Logo', 'logo.pick': 'Upload an image', 'logo.clear': 'Remove',
       'logo.hint': 'It sits in the centre on a white plate, and error correction goes to H.',
@@ -75,7 +77,7 @@
       dots: 'النقط', corners: 'الأركان', color: 'اللون',
       front: 'الأمامي', blend: 'التدرج', back: 'الخلفي',
       grad: 'الاتجاه', 'grad.linear': 'خطي', 'grad.radial': 'دائري',
-      'grad.show': 'خيارات اتجاه التدرّج متاحة.',
+      'grad.show': 'ظهر اختيار اتجاه التدرج: خطي أو دائري.',
       'logo.badtype': 'الملف ده مش صورة. استخدم PNG أو JPG أو WebP أو SVG.',
       'logo.big': 'الصورة أكبر من 5 ميجا. استخدم ملف أصغر.',
       'logo.broken': 'الصورة مش بتتحمل. جرّب ملف تاني.',
@@ -100,6 +102,8 @@
       'shape.rounded': 'مستدير', 'shape.soft': 'ناعم', 'shape.dots': 'نقط',
       'shape.leaf': 'ورقة', 'shape.petal': 'بتلة', 'shape.square': 'مربع', 'shape.round': 'دائري',
       'shape.ring': 'حلقة', 'shape.ringdot': 'حلقة ونقطة', 'shape.squaredot': 'مربع ونقطة',
+      'shape.diamond': 'معيّن', 'shape.star': 'نجمة', 'shape.blob': 'بقعة',
+      'shape.picky': 'بعض القارئات بتتلخبط في شكل النقط ده. جرّبه قبل ما تطبعه.',
       'corner.picky': 'بعض القارئات بتتلخبط في الشكل ده. جرّبه قبل ما تطبعه.',
       logo: 'لوجو', 'logo.pick': 'ارفع صورة', 'logo.clear': 'شيل',
       'logo.hint': 'بتقعد في النص على بلاطة بيضا، ومستوى تصحيح الأخطاء بيترفع لـH.',
@@ -120,7 +124,10 @@
     { id: 'extra-rounded', key: 'shape.soft', rx: 3.2 },
     { id: 'classy', key: 'shape.leaf', rx: 'classy' },
     { id: 'classy-rounded', key: 'shape.petal', rx: 'petal' },
-    { id: 'square', key: 'shape.square', rx: 0 }
+    { id: 'square', key: 'shape.square', rx: 0 },
+    { id: 'diamond', key: 'shape.diamond', custom: 'diamond' },
+    { id: 'star', key: 'shape.star', custom: 'star', picky: true },
+    { id: 'blob', key: 'shape.blob', custom: 'blob' }
   ];
 
   var CORNER_SHAPES = [
@@ -275,8 +282,9 @@
   function options(size) {
     var solid = state.fg.toLowerCase() === state.fg2.toLowerCase();
     var corner = CORNER_SHAPES.filter(function (c) { return c.id === state.corners; })[0];
-    var dots = { type: state.dots, color: state.fg };
-    if (!solid) {
+    var custom = CUSTOM_DOTS[state.dots];
+    var dots = custom ? { type: 'square', color: 'rgba(0,0,0,0)' } : { type: state.dots, color: state.fg };
+    if (!solid && !custom) {
       dots.gradient = {
         type: state.grad === 'radial' ? 'radial' : 'linear',
         rotation: state.grad === 'radial' ? 0 : Math.PI / 4,
@@ -310,8 +318,10 @@
   function paint(size) {
     try {
       qrHost.innerHTML = '';
-      var inst = new QRCodeStyling(options(size || Math.round(320 * dpr())));
+      var px = size || Math.round(320 * dpr());
+      var inst = new QRCodeStyling(options(px));
       inst.append(qrHost);
+      if (CUSTOM_DOTS[state.dots]) customReady(inst, px, 0);
       return inst;
     } catch (e) {
       qrHost.innerHTML = '';
@@ -388,9 +398,9 @@
 
     var ch = document.getElementById('cornerHint');
     if (ch) {
-      var picky = state.corners === 'squaredot';
+      var picky = state.corners === 'squaredot' || state.dots === 'star';
       ch.hidden = !picky;
-      if (picky) ch.textContent = t('corner.picky');
+      if (picky) ch.textContent = state.dots === 'star' ? t('shape.picky') : t('corner.picky');
     }
 
     checkEmail();
@@ -450,8 +460,122 @@
 
   /* ---------- controls ---------- */
 
+  /* ---------- custom dot shapes (drawn by hand, library builds the matrix) ---------- */
+
+  var CUSTOM_DOTS = { diamond: true, star: true, blob: true };
+
+  function modulePath(kind, x, y, s) {
+    var h = s / 2, cx = x + h, cy = y + h, i, a, rr, pts = [];
+    var p = function (v) { return (x + s * v).toFixed(2); };
+    var q = function (v) { return (y + s * v).toFixed(2); };
+    if (kind === 'diamond') {
+      var r = s * 0.10;
+      return 'M' + cx.toFixed(2) + ' ' + y.toFixed(2) +
+        'L' + (x + s - r).toFixed(2) + ' ' + (y + r * 1.6).toFixed(2) +
+        'Q' + (x + s).toFixed(2) + ' ' + cy.toFixed(2) + ' ' + (x + s - r).toFixed(2) + ' ' + (y + s - r * 1.6).toFixed(2) +
+        'L' + cx.toFixed(2) + ' ' + (y + s).toFixed(2) +
+        'L' + (x + r).toFixed(2) + ' ' + (y + s - r * 1.6).toFixed(2) +
+        'Q' + x.toFixed(2) + ' ' + cy.toFixed(2) + ' ' + (x + r).toFixed(2) + ' ' + (y + r * 1.6).toFixed(2) + 'Z';
+    }
+    if (kind === 'star') {
+      for (i = 0; i < 10; i++) {
+        a = -Math.PI / 2 + i * Math.PI / 5;
+        rr = i % 2 ? h * 0.62 : h;
+        pts.push((cx + Math.cos(a) * rr).toFixed(2) + ' ' + (cy + Math.sin(a) * rr).toFixed(2));
+      }
+      return 'M' + pts.join('L') + 'Z';
+    }
+    var k = s * 1.15, o = (k - s) / 2;
+    x = x - o; y = y - o; s = k;
+    p = function (v) { return (x + s * v).toFixed(2); };
+    q = function (v) { return (y + s * v).toFixed(2); };
+    return 'M' + p(0.5) + ' ' + q(0.03) +
+      'C' + p(0.86) + ' ' + q(0.02) + ' ' + p(0.98) + ' ' + q(0.26) + ' ' + p(0.92) + ' ' + q(0.5) +
+      'C' + p(0.98) + ' ' + q(0.74) + ' ' + p(0.80) + ' ' + q(0.98) + ' ' + p(0.5) + ' ' + q(0.95) +
+      'C' + p(0.20) + ' ' + q(0.98) + ' ' + p(0.02) + ' ' + q(0.74) + ' ' + p(0.08) + ' ' + q(0.5) +
+      'C' + p(0.02) + ' ' + q(0.26) + ' ' + p(0.16) + ' ' + q(0.02) + ' ' + p(0.5) + ' ' + q(0.03) + 'Z';
+  }
+
+  function isFinder(r, c, n) {
+    return (r < 7 && c < 7) || (r < 7 && c >= n - 7) || (r >= n - 7 && c < 7);
+  }
+
+  function moduleGeom(size, n) {
+    var margin = Math.round(size * 0.055);
+    return { margin: margin, cell: (size - margin * 2) / n };
+  }
+
+  function fillFor(ctx, size) {
+    if (state.fg.toLowerCase() === state.fg2.toLowerCase()) return state.fg;
+    var g;
+    if (state.grad === 'radial') {
+      g = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size * 0.52);
+    } else {
+      g = ctx.createLinearGradient(0, 0, size, size);
+    }
+    g.addColorStop(0, state.fg);
+    g.addColorStop(1, state.fg2);
+    return g;
+  }
+
+  function drawCustomModules(inst, size) {
+    var canvas = inst && inst._domCanvas;
+    var qr = inst && inst._qr;
+    if (!canvas || !qr) return false;
+    var n = qr.getModuleCount(), geo = moduleGeom(size, n);
+    var ctx = canvas.getContext('2d');
+    ctx.fillStyle = fillFor(ctx, size);
+    for (var r = 0; r < n; r++) {
+      for (var c = 0; c < n; c++) {
+        if (!qr.isDark(r, c) || isFinder(r, c, n)) continue;
+        ctx.fill(new Path2D(modulePath(state.dots, geo.margin + c * geo.cell, geo.margin + r * geo.cell, geo.cell)));
+      }
+    }
+    return true;
+  }
+
+  function svgModuleMarkup(inst, size) {
+    var qr = inst && inst._qr;
+    if (!qr) return null;
+    var n = qr.getModuleCount(), geo = moduleGeom(size, n), d = '', r, c;
+    for (r = 0; r < n; r++) {
+      for (c = 0; c < n; c++) {
+        if (!qr.isDark(r, c) || isFinder(r, c, n)) continue;
+        d += modulePath(state.dots, geo.margin + c * geo.cell, geo.margin + r * geo.cell, geo.cell);
+      }
+    }
+    var solid = state.fg.toLowerCase() === state.fg2.toLowerCase();
+    var defs = '';
+    if (!solid) {
+      defs = state.grad === 'radial'
+        ? '<radialGradient id="qraftGrad"><stop offset="0" stop-color="' + state.fg + '"/><stop offset="1" stop-color="' + state.fg2 + '"/></radialGradient>'
+        : '<linearGradient id="qraftGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="' + state.fg + '"/><stop offset="1" stop-color="' + state.fg2 + '"/></linearGradient>';
+    }
+    return { defs: defs, path: '<path fill="' + (solid ? state.fg : 'url(#qraftGrad)') + '" d="' + d + '"/>' };
+  }
+
+  function customReady(inst, size, tries) {
+    if (drawCustomModules(inst, size)) return;
+    if ((tries || 0) > 12) return;
+    setTimeout(function () { customReady(inst, size, (tries || 0) + 1); }, 60);
+  }
+
+  function saveUrl(url, name) {
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { a.remove(); }, 1500);
+  }
+
   function miniDots(shape) {
     var cells = [[3, 3], [13.5, 3], [3, 13.5], [13.5, 13.5]];
+    if (shape.custom) {
+      return cells.map(function (c) {
+        return '<path class="mini" d="' + modulePath(shape.custom, c[0], c[1], 7.5) + '"/>';
+      }).join('');
+    }
     var rx = shape.rx;
     return cells.map(function (c, i) {
       var r = rx === 'classy' ? (i % 3 === 0 ? 4 : 0) : rx === 'petal' ? (i % 2 ? 0 : 3.6) : rx;
@@ -721,7 +845,26 @@
     try {
       var inst = new QRCodeStyling(options(2048));
       inst.append(host);
-      inst.download({ name: 'qraft-' + state.type, extension: ext });
+      if (CUSTOM_DOTS[state.dots]) {
+        setTimeout(function () {
+          try {
+            if (ext === 'png') {
+              if (drawCustomModules(inst, 2048) && inst._domCanvas) {
+                saveUrl(inst._domCanvas.toDataURL('image/png'), 'qraft-' + state.type + '.png');
+              }
+            } else {
+              var mark = svgModuleMarkup(inst, 2048);
+              if (mark && inst._svg) {
+                var svg = inst._svg.outerHTML;
+                svg = svg.replace(/(<svg[^>]*>)/, '$1<defs>' + mark.defs + '</defs>').replace('</svg>', mark.path + '</svg>');
+                saveUrl('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg), 'qraft-' + state.type + '.svg');
+              }
+            }
+          } catch (e2) { /* nothing to save */ }
+        }, 500);
+      } else {
+        inst.download({ name: 'qraft-' + state.type, extension: ext });
+      }
     } catch (e) { /* nothing to save */ }
     setTimeout(function () { host.remove(); }, 4000);
   }
