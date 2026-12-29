@@ -366,3 +366,8 @@ html[dir="rtl"] .note{line-height:1.65}
   .stageMsg{color:#5f6b7c}
   .count.over,.note.warn{color:#ff9b9b}
 }
+
+/* gradient direction chips */
+.gradRow{margin-top:10px}
+.chipGrad i{display:block;width:24px;height:24px;border-radius:7px;background:linear-gradient(135deg,currentColor,transparent)}
+.chipGrad[data-grad="radial"] i{background:radial-gradient(circle at 50% 50%,transparent,currentColor)}
