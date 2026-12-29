@@ -23,6 +23,7 @@
       'ph.subject': 'Hello', 'ph.message': 'Optional message', 'ph.phone': '+20 100 000 0000',
       dots: 'Dots', corners: 'Corners', color: 'Color',
       presets: 'Presets', custom: 'Custom', customHint: 'Fine-tune each colour yourself.',
+      footMeta: 'Made with care · v1.3',
       'preset.classic': 'Classic', 'preset.soft': 'Soft', 'preset.bold': 'Bold', 'preset.night': 'Night',
       front: 'Front', blend: 'Blend', back: 'Back',
       grad: 'Direction', 'grad.linear': 'Linear', 'grad.radial': 'Radial',
@@ -80,6 +81,7 @@
       'ph.subject': 'أهلاً', 'ph.message': 'رسالة اختيارية', 'ph.phone': '+20 100 000 0000',
       dots: 'النقط', corners: 'الأركان', color: 'اللون',
       presets: 'تصميمات جاهزة', custom: 'مخصص', customHint: 'اضبط كل لون بنفسك.',
+      footMeta: 'مصنوع بعناية · v1.3',
       'preset.classic': 'كلاسيك', 'preset.soft': 'ناعم', 'preset.bold': 'عريض', 'preset.night': 'ليلي',
       front: 'الأمامي', blend: 'التدرج', back: 'الخلفي',
       grad: 'الاتجاه', 'grad.linear': 'خطي', 'grad.radial': 'دائري',
@@ -176,6 +178,8 @@
   var noteEl = $('#note');
   var countEl = $('#count');
   var stageMsg = $('#stageMsg');
+  var stageEl = document.querySelector('.stage');
+  var glowEl = document.querySelector('.glow');
   var dlPng = $('#dlPng');
   var dlSvg = $('#dlSvg');
   var a11y = $('#a11yStatus');
@@ -391,7 +395,7 @@
     currentData = data || 'https://github.com/faresdief/qraft';
     payloadEl.textContent = data ? prettyPayload(data) : t('example');
     countEl.textContent = (bytes || 0) + ' / ' + cap + ' ' + t('count');
-    countEl.className = bytes > cap ? 'count over' : 'count';
+    countEl.className = 'count' + (bytes > cap ? ' over' : (bytes >= cap * 0.8 ? ' warn80' : ''));
 
     if (tooLong) {
       qrHost.innerHTML = '';
@@ -411,6 +415,12 @@
       return;
     }
     setError(false);
+
+    if (stageEl) stageEl.style.setProperty('--qr-bg', state.bg);
+    if (glowEl) {
+      glowEl.style.background = 'radial-gradient(closest-side,' + state.fg + ',' +
+        (state.fg2 || state.fg) + ' 60%,transparent 78%)';
+    }
 
     var nowMs = Date.now();
     if (nowMs - lastQrIn > 220) {
@@ -741,6 +751,29 @@
 
   var presetHost = $('#presets');
 
+  function presetPreview(p) {
+    var dot = null, cor = null, i;
+    for (i = 0; i < DOT_SHAPES.length; i++) if (DOT_SHAPES[i].id === p.dots) dot = DOT_SHAPES[i];
+    for (i = 0; i < CORNER_SHAPES.length; i++) if (CORNER_SHAPES[i].id === p.corners) cor = CORNER_SHAPES[i];
+    var ink = p.fg, parts = [];
+    parts.push('<rect x="0" y="0" width="24" height="24" fill="' + p.bg + '"/>');
+    if (cor) {
+      parts.push('<rect x="1.6" y="1.6" width="8" height="8" rx="' + (cor.outer * 0.42) +
+        '" fill="none" stroke="' + ink + '" stroke-width="1.7"/>');
+      parts.push('<rect x="4.1" y="4.1" width="3" height="3" rx="' + (cor.inner * 0.45) + '" fill="' + ink + '"/>');
+    }
+    var cells = [[12.4, 12.4], [17.4, 12.4], [12.4, 17.4]];
+    cells.forEach(function (c, k) {
+      if (dot && dot.custom) {
+        parts.push('<path d="' + modulePath(dot.custom, c[0], c[1], 4.2) + '" fill="' + ink + '"/>');
+      } else {
+        var r = dot ? (dot.rx === 'classy' ? (k === 0 ? 1.9 : 0) : dot.rx === 'petal' ? (k % 2 ? 0 : 1.7) : dot.rx * 0.45) : 0;
+        parts.push('<rect x="' + c[0] + '" y="' + c[1] + '" width="4.2" height="4.2" rx="' + r + '" fill="' + ink + '"/>');
+      }
+    });
+    return '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + parts.join('') + '</svg>';
+  }
+
   function markChecked(host, el) {
     Array.prototype.forEach.call(host.children, function (c) {
       c.setAttribute('aria-checked', String(c === el));
@@ -776,8 +809,8 @@
       b.dataset.labelKey = p.key;
       b.setAttribute('aria-pressed', 'false');
       b.setAttribute('tabindex', '-1');
-      b.innerHTML = '<i style="background:' + (p.fg === p.fg2 ? p.fg : 'linear-gradient(135deg,' + p.fg + ',' + p.fg2 + ')') + '"></i><span data-i18n="' + p.key + '"></span>';
-      b.querySelector('span').textContent = t(p.key);
+      b.innerHTML = '<span class="pv" aria-hidden="true">' + presetPreview(p) + '</span><span data-i18n="' + p.key + '"></span>';
+      b.querySelector('[data-i18n]').textContent = t(p.key);
       b.addEventListener('click', function () { applyPreset(p, b); });
       presetHost.appendChild(b);
     });
@@ -869,6 +902,9 @@
     indicator.style.height = active.offsetHeight + 'px';
     indicator.style.transform = 'translate(' + x + 'px,' + y + 'px)';
     indicator.style.opacity = '1';
+    if (indicator.classList.contains('noanim')) {
+      requestAnimationFrame(function () { indicator.classList.remove('noanim'); });
+    }
   }
 
   function selectTab(tab, focus) {
@@ -1010,6 +1046,19 @@
 
   /* ---------- downloads ---------- */
 
+  var sizeTimer = null;
+  function flashSize(label) {
+    var span = dlPng.querySelector('span');
+    if (!span) return;
+    clearTimeout(sizeTimer);
+    if (!dlPng.dataset.label) dlPng.dataset.label = span.textContent;
+    span.textContent = label;
+    sizeTimer = setTimeout(function () {
+      span.textContent = t('dl.png');
+      dlPng.dataset.label = '';
+    }, 2000);
+  }
+
   function download(ext) {
     if (dlPng.disabled) return;
     var host = document.createElement('div');
@@ -1030,6 +1079,7 @@
           }
           if (ext === 'png') {
             saveUrl(canvas.toDataURL('image/png'), 'qraft-' + state.type + '.png');
+            flashSize('2048×2048');
             return;
           }
           var mark = svgModuleMarkup(inst, 2048);
