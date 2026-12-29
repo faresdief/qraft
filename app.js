@@ -39,6 +39,7 @@
       'err.tooLong': "That's too long for one QR code. Shorten it.",
       'err.empty': 'Nothing to preview yet.',
       'err.export': "This code didn't render fully, so the download is paused. Try another shape.",
+      'warn.diamondLogo': "Some scanners won't read a diamond code with a logo. Test it before you print.",
       footer: 'Codes are made in your browser. Nothing is uploaded.',
       footerLink: 'Source on GitHub',
       langOther: 'العربية',
@@ -93,6 +94,7 @@
       'err.tooLong': 'النص طويل أوي للكود الواحد. قصّره شوية.',
       'err.empty': 'مفيش حاجة تتعرض لسه.',
       'err.export': 'الكود مش اترسم كامل، فالتحميل اتوقف. جرّب شكل تاني.',
+      'warn.diamondLogo': 'بعض القارئات مش هتقرا كود «معيّن» مع لوجو. جرّبه قبل ما تطبعه.',
       footer: 'الأكواد بتتعمل في المتصفح. مفيش حاجة بتترفع.',
       footerLink: 'الكود على GitHub',
       langOther: 'English',
@@ -389,6 +391,7 @@
     }
     var unscannable = !inverted && ratio < 3;
     if (unscannable) { note = t('err.contrast'); warn = true; }
+    if (diamondLogo()) { note = t('warn.diamondLogo'); warn = true; }
     noteEl.textContent = note;
     noteEl.className = warn ? 'note warn' : 'note';
 
@@ -519,6 +522,10 @@
     g.addColorStop(0, state.fg);
     g.addColorStop(1, state.fg2);
     return g;
+  }
+
+  function diamondLogo() {
+    return state.dots === 'diamond' && !!state.logo;
   }
 
   function logoBox(size) {
