@@ -83,16 +83,16 @@ body{
 .grid{display:grid;min-width:0;grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);gap:22px;align-items:start;position:relative}
 .glow{
   position:absolute;inset-inline-end:0;top:-36px;width:52%;height:460px;
-  pointer-events:none;z-index:0;border-radius:50%;
+  pointer-events:none;z-index:0;border-radius:50%;--glowA:.12;
 }
 .glow::before,.glow::after{
   content:'';position:absolute;inset:0;border-radius:50%;opacity:0;
   transition:opacity var(--dur-slow) var(--ease);
   background:radial-gradient(closest-side,var(--ga,#0b1220) 0%,var(--gb,#0a84ff) 42%,rgba(255,255,255,0) 72%);
 }
-.glow::before{opacity:.12}
+.glow::before{opacity:var(--glowA)}
 .glow.alt::before{opacity:0}
-.glow.alt::after{opacity:.12}
+.glow.alt::after{opacity:var(--glowA)}
 .grid>.card{position:relative;z-index:1}
 .card{
   min-width:0;
@@ -131,6 +131,8 @@ body{
 }
 .segmented::-webkit-scrollbar{display:none}
 .tabIndicator.noanim{transition:none}
+.tabIndicator{will-change:transform}
+.btn:hover,.chip:hover,.preset:hover,.pal:hover,.langbtn:hover{will-change:transform}
 .segmented button{
   position:relative;z-index:1;
   flex:1 0 auto;appearance:none;border:0;background:transparent;color:var(--ink-2);
@@ -223,6 +225,11 @@ html[dir="rtl"] .inputWrap input{padding-right:13px;padding-left:52px}
 .preset[aria-pressed="true"]{border-color:var(--accent-ink);box-shadow:0 0 0 3px var(--accent-soft);color:var(--accent-ink)}
 .preset .pv{display:block;width:32px;height:32px;border-radius:7px;flex:0 0 auto;overflow:hidden}
 .preset .pv svg{display:block;width:32px;height:32px}
+@media (max-width:720px){
+  .preset .pv{width:44px;height:44px;border-radius:10px}
+  .preset .pv svg{width:44px;height:44px}
+  .preset{padding:8px 12px;gap:9px}
+}
 .chip:hover{border-color:var(--line-2);transform:translateY(-1px)}
 .chip[aria-checked="true"]{border-color:var(--accent-ink);box-shadow:0 0 0 3px var(--accent-soft)}
 .chip svg{display:block}
@@ -418,7 +425,7 @@ html[dir="rtl"] .note{line-height:1.65}
   .stageMsg{color:#5f6b7c}
   .count.over,.note.warn{color:#ff9b9b}
   .count.warn80{color:#f2c14e}
-  .glow{opacity:.16}
+  .glow{--glowA:.16}
 }
 
 /* gradient direction chips */
@@ -467,7 +474,7 @@ html[dir="rtl"] .note{line-height:1.65}
 .swatch.isSolid{transition:opacity var(--dur) var(--ease)}
 .swatch input[type=color]:hover{transform:translateY(-1px)}
 
-#qr.qrIn{animation:qrIn 200ms var(--ease)}
+#qr.qrIn{animation:qrIn 200ms var(--ease);will-change:transform,opacity}
 #qr,#qr canvas,#qr svg{filter:none}
 
 /* conditional rows: height + fade on the compositor (grid rows, opacity) */
