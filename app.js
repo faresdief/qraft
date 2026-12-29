@@ -440,6 +440,8 @@
           qrHost.classList.remove('qrIn');
           void qrHost.offsetWidth;
           qrHost.classList.add('qrIn');
+          clearTimeout(qrHost._pt);
+          qrHost._pt = setTimeout(function () { qrHost.classList.remove('qrIn'); }, 260);
         });
       }
     }
