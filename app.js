@@ -506,7 +506,7 @@
     b.setAttribute('role', 'radio');
     b.setAttribute('aria-checked', String(state.grad === g[0]));
     b.setAttribute('tabindex', state.grad === g[0] ? '0' : '-1');
-    b.innerHTML = '<i aria-hidden="true"></i><span></span>';
+    b.innerHTML = '<i aria-hidden="true"></i><span data-i18n="' + g[1] + '"></span>';
     b.querySelector('span').textContent = t(g[1]);
     b.addEventListener('click', function () {
       state.grad = g[0];
