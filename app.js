@@ -44,6 +44,7 @@
       'shape.rounded': 'Rounded', 'shape.soft': 'Soft', 'shape.dots': 'Dots',
       'shape.leaf': 'Leaf', 'shape.petal': 'Petal', 'shape.square': 'Square', 'shape.round': 'Round',
       'shape.ring': 'Ring', 'shape.ringdot': 'Ring dot', 'shape.squaredot': 'Square dot',
+      'corner.picky': 'Some scanners are picky with this corner. Test it before you print.',
       logo: 'Logo', 'logo.pick': 'Upload an image', 'logo.clear': 'Remove',
       'logo.hint': 'It sits in the centre on a white plate, and error correction goes to H.',
       'pal.ink': 'Ink', 'pal.blue': 'Blue', 'pal.indigo': 'Indigo', 'pal.teal': 'Teal',
@@ -89,6 +90,7 @@
       'shape.rounded': 'مستدير', 'shape.soft': 'ناعم', 'shape.dots': 'نقط',
       'shape.leaf': 'ورقة', 'shape.petal': 'بتلة', 'shape.square': 'مربع', 'shape.round': 'دائري',
       'shape.ring': 'حلقة', 'shape.ringdot': 'حلقة ونقطة', 'shape.squaredot': 'مربع ونقطة',
+      'corner.picky': 'بعض القارئات بتتلخبط في الشكل ده. جرّبه قبل ما تطبعه.',
       logo: 'لوجو', 'logo.pick': 'ارفع صورة', 'logo.clear': 'شيل',
       'logo.hint': 'بتقعد في النص على بلاطة بيضا، ومستوى تصحيح الأخطاء بيترفع لـH.',
       'pal.ink': 'حبر', 'pal.blue': 'أزرق', 'pal.indigo': 'نيلي', 'pal.teal': 'أخضر بحري',
@@ -106,7 +108,6 @@
   var DOT_SHAPES = [
     { id: 'rounded', key: 'shape.rounded', rx: 1.6 },
     { id: 'extra-rounded', key: 'shape.soft', rx: 3.2 },
-    { id: 'dots', key: 'shape.dots', rx: 3.6 },
     { id: 'classy', key: 'shape.leaf', rx: 'classy' },
     { id: 'classy-rounded', key: 'shape.petal', rx: 'petal' },
     { id: 'square', key: 'shape.square', rx: 0 }
@@ -367,6 +368,13 @@
     if (unscannable) { note = t('err.contrast'); warn = true; }
     noteEl.textContent = note;
     noteEl.className = warn ? 'note warn' : 'note';
+
+    var ch = document.getElementById('cornerHint');
+    if (ch) {
+      var picky = state.corners === 'squaredot';
+      ch.hidden = !picky;
+      if (picky) ch.textContent = t('corner.picky');
+    }
 
     checkEmail();
     updateQrLabel(data);
