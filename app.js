@@ -521,14 +521,27 @@
     return g;
   }
 
+  function logoBox(size) {
+    if (!state.logo) return null;
+    var side = size * 0.34 + 20;
+    var start = (size - side) / 2;
+    return { x0: start, y0: start, x1: start + side, y1: start + side };
+  }
+
+  function underLogo(box, x, y) {
+    return !!box && x > box.x0 && x < box.x1 && y > box.y0 && y < box.y1;
+  }
+
   function paintModules(ctx, qr, size) {
     if (!qr) return false;
-    var n = qr.getModuleCount(), geo = moduleGeom(size, n);
+    var n = qr.getModuleCount(), geo = moduleGeom(size, n), box = logoBox(size);
     ctx.fillStyle = fillFor(ctx, size);
     for (var r = 0; r < n; r++) {
       for (var c = 0; c < n; c++) {
         if (!qr.isDark(r, c) || isFinder(r, c, n)) continue;
-        ctx.fill(new Path2D(modulePath(state.dots, geo.margin + c * geo.cell, geo.margin + r * geo.cell, geo.cell)));
+        var x = geo.margin + c * geo.cell, y = geo.margin + r * geo.cell;
+        if (underLogo(box, x + geo.cell / 2, y + geo.cell / 2)) continue;
+        ctx.fill(new Path2D(modulePath(state.dots, x, y, geo.cell)));
       }
     }
     return true;
@@ -584,11 +597,13 @@
   function svgModuleMarkup(inst, size) {
     var qr = inst && inst._qr;
     if (!qr) return null;
-    var n = qr.getModuleCount(), geo = moduleGeom(size, n), d = '', r, c;
+    var n = qr.getModuleCount(), geo = moduleGeom(size, n), box = logoBox(size), d = '', r, c;
     for (r = 0; r < n; r++) {
       for (c = 0; c < n; c++) {
         if (!qr.isDark(r, c) || isFinder(r, c, n)) continue;
-        d += modulePath(state.dots, geo.margin + c * geo.cell, geo.margin + r * geo.cell, geo.cell);
+        var x = geo.margin + c * geo.cell, y = geo.margin + r * geo.cell;
+        if (underLogo(box, x + geo.cell / 2, y + geo.cell / 2)) continue;
+        d += modulePath(state.dots, x, y, geo.cell);
       }
     }
     var solid = state.fg.toLowerCase() === state.fg2.toLowerCase();
@@ -902,9 +917,17 @@
           }
           var mark = svgModuleMarkup(inst, 2048);
           if (mark && inst._svg) {
-            var svg = inst._svg.outerHTML;
+            var svg = '';
+            try {
+              svg = new XMLSerializer().serializeToString(inst._svg);
+            } catch (serErr) {
+              svg = inst._svg.outerHTML;
+            }
+            if (!/xmlns="http:\/\/www\.w3\.org\/2000\/svg"/.test(svg)) {
+              svg = svg.replace(/<svg([^>]*)>/, '<svg$1 xmlns="http://www.w3.org/2000/svg">');
+            }
             svg = svg.replace(/(<svg[^>]*>)/, '$1<defs>' + mark.defs + '</defs>').replace('</svg>', mark.path + '</svg>');
-            saveUrl('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg), 'qraft-' + state.type + '.svg');
+            saveUrl('data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<?xml version="1.0" encoding="UTF-8"?>\n' + svg), 'qraft-' + state.type + '.svg');
           }
         } catch (e2) { /* nothing to save */ }
       };
