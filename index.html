@@ -48,12 +48,13 @@
   </section>
 
   <main class="grid">
+    <div class="glow" aria-hidden="true"></div>
 
     <section class="card controls">
       <div class="block">
         <h2 class="label" id="typeLabel" data-i18n="inside">What's inside</h2>
         <div class="segmented" role="tablist" aria-labelledby="typeLabel" aria-label="Code type">
-          <span class="tabIndicator" aria-hidden="true"></span>
+          <span class="tabIndicator noanim" aria-hidden="true"></span>
           <button role="tab" id="tab-link" aria-controls="panel-link" aria-selected="true" tabindex="0" data-type="link" data-i18n="tab.link">Link</button>
           <button role="tab" id="tab-wifi" aria-controls="panel-wifi" aria-selected="false" tabindex="-1" data-type="wifi" data-i18n="tab.wifi">Wi-Fi</button>
           <button role="tab" id="tab-text" aria-controls="panel-text" aria-selected="false" tabindex="-1" data-type="text" data-i18n="tab.text">Text</button>
@@ -206,6 +207,7 @@
 
   <footer>
     <span data-i18n="footer">Codes are made in your browser. Nothing is uploaded.</span>
+    <span class="footMeta" data-i18n="footMeta">Made with care · v1.3</span>
     <a href="https://github.com/faresdief/qraft" data-i18n="footerLink">Source on GitHub</a>
   </footer>
   <p class="sr-only" id="a11yStatus" role="status" aria-live="polite"></p>
