@@ -398,9 +398,10 @@
 
     var ch = document.getElementById('cornerHint');
     if (ch) {
-      var picky = state.corners === 'squaredot' || state.dots === 'star';
+      var custom = CUSTOM_DOTS[state.dots];
+      var picky = state.corners === 'squaredot' || custom;
       ch.hidden = !picky;
-      if (picky) ch.textContent = state.dots === 'star' ? t('shape.picky') : t('corner.picky');
+      if (picky) ch.textContent = custom ? t('shape.picky') : t('corner.picky');
     }
 
     checkEmail();
