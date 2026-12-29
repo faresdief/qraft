@@ -356,33 +356,34 @@
 
   var timer = null;
   var lastQrIn = 0;
+  var lastSig = '';
+  var lastGlowKey = '';
 
-  /* smooth show/hide for conditional rows: fade + height, no layout jump */
+  /* smooth show/hide for conditional rows: grid rows + opacity, no layout thrash */
+  function rvWrap(el) {
+    if (el.dataset.rv) return el;
+    var inner = document.createElement('div');
+    while (el.firstChild) inner.appendChild(el.firstChild);
+    el.appendChild(inner);
+    el.classList.add('rv');
+    el.dataset.rv = '1';
+    return el;
+  }
+
   function reveal(el, on) {
     if (!el) return;
+    rvWrap(el);
     clearTimeout(el._rt);
     if (on) {
-      if (!el.hidden && el.style.maxHeight === 'none') return;
+      if (!el.hidden && el.classList.contains('is-open')) return;
       el.hidden = false;
       el.inert = false;
-      el.style.opacity = '0';
-      el.style.maxHeight = '0px';
-      void el.offsetHeight;
-      el.style.maxHeight = el.scrollHeight + 'px';
-      el.style.opacity = '1';
-      el._rt = setTimeout(function () { el.style.maxHeight = 'none'; }, 280);
+      requestAnimationFrame(function () { el.classList.add('is-open'); });
     } else {
       if (el.hidden) return;
-      el.style.maxHeight = el.scrollHeight + 'px';
       el.inert = true;
-      void el.offsetHeight;
-      el.style.maxHeight = '0px';
-      el.style.opacity = '0';
-      el._rt = setTimeout(function () {
-        el.hidden = true;
-        el.style.maxHeight = '';
-        el.style.opacity = '';
-      }, 280);
+      el.classList.remove('is-open');
+      el._rt = setTimeout(function () { el.hidden = true; }, 260);
     }
   }
 
@@ -418,16 +419,29 @@
 
     if (stageEl) stageEl.style.setProperty('--qr-bg', state.bg);
     if (glowEl) {
-      glowEl.style.background = 'radial-gradient(closest-side,' + state.fg + ',' +
-        (state.fg2 || state.fg) + ' 60%,transparent 78%)';
+      var gkey = state.fg + '|' + (state.fg2 || state.fg);
+      if (gkey !== lastGlowKey) {
+        lastGlowKey = gkey;
+        var galt = glowEl.classList.contains('alt');
+        var layer = galt ? '1' : '2';
+        glowEl.style.setProperty('--ga' + layer, state.fg);
+        glowEl.style.setProperty('--gb' + layer, state.fg2 || state.fg);
+        glowEl.classList.toggle('alt');
+      }
     }
 
-    var nowMs = Date.now();
-    if (nowMs - lastQrIn > 220) {
-      lastQrIn = nowMs;
-      qrHost.classList.remove('qrIn');
-      void qrHost.offsetWidth;
-      qrHost.classList.add('qrIn');
+    var sig = [state.dots, state.corners, state.fg, state.fg2, state.bg, state.grad, state.logo ? '1' : '0'].join('|');
+    if (sig !== lastSig) {
+      lastSig = sig;
+      var nowMs = Date.now();
+      if (nowMs - lastQrIn > 160) {
+        lastQrIn = nowMs;
+        requestAnimationFrame(function () {
+          qrHost.classList.remove('qrIn');
+          void qrHost.offsetWidth;
+          qrHost.classList.add('qrIn');
+        });
+      }
     }
 
     var ratio = Math.min(contrast(state.fg, state.bg), contrast(state.fg2, state.bg));
@@ -745,7 +759,7 @@
   var PRESETS = [
     { id: 'classic', key: 'preset.classic', dots: 'square', corners: 'square', fg: '#0b1220', fg2: '#0b1220', bg: '#ffffff' },
     { id: 'soft', key: 'preset.soft', dots: 'extra-rounded', corners: 'extra-rounded', fg: '#0b1220', fg2: '#0b1220', bg: '#ffffff' },
-    { id: 'bold', key: 'preset.bold', dots: 'square', corners: 'dot', fg: '#0b1220', fg2: '#0b1220', bg: '#ffffff' },
+    { id: 'bold', key: 'preset.bold', dots: 'square', corners: 'ring', fg: '#0b1220', fg2: '#0b1220', bg: '#ffffff' },
     { id: 'night', key: 'preset.night', dots: 'classy-rounded', corners: 'ring', fg: '#1e293b', fg2: '#4f46e5', bg: '#eef2f8' }
   ];
 
