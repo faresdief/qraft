@@ -164,7 +164,10 @@
           <label class="swatch"><span data-i18n="blend">Blend</span><input id="fg2" type="color" value="#0a84ff"></label>
           <label class="swatch"><span data-i18n="back">Back</span><input id="bg" type="color" value="#ffffff"></label>
         </div>
-        <div class="chips gradRow" id="gradRow" role="radiogroup" data-label-key="grad" hidden></div>
+        <div class="gradBlock" id="gradBlock" hidden>
+          <span class="gradLabel" id="gradLabel" data-i18n="grad">Direction</span>
+          <div class="chips gradRow" id="gradRow" role="radiogroup" aria-labelledby="gradLabel"></div>
+        </div>
       </div>
 
       <div class="block">
@@ -174,6 +177,7 @@
           <label class="btn logoPick" for="logoFile" data-i18n="logo.pick">Upload an image</label>
           <button id="logoClear" class="btn" type="button" data-i18n="logo.clear" hidden>Remove</button>
         </div>
+        <p class="logoMsg" id="logoMsg" role="status"></p>
         <p class="hint" data-i18n="logo.hint">It sits in the centre on a white plate, and error correction goes to H.</p>
       </div>
     </section>
