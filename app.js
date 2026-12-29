@@ -38,6 +38,7 @@
       example: 'Example code. Type above to make it yours.',
       'err.tooLong': "That's too long for one QR code. Shorten it.",
       'err.empty': 'Nothing to preview yet.',
+      'err.export': "This code didn't render fully, so the download is paused. Try another shape.",
       footer: 'Codes are made in your browser. Nothing is uploaded.',
       footerLink: 'Source on GitHub',
       langOther: 'العربية',
@@ -91,6 +92,7 @@
       example: 'كود مثال. اكتب فوق عشان يبقى بتاعك.',
       'err.tooLong': 'النص طويل أوي للكود الواحد. قصّره شوية.',
       'err.empty': 'مفيش حاجة تتعرض لسه.',
+      'err.export': 'الكود مش اترسم كامل، فالتحميل اتوقف. جرّب شكل تاني.',
       footer: 'الأكواد بتتعمل في المتصفح. مفيش حاجة بتترفع.',
       footerLink: 'الكود على GitHub',
       langOther: 'English',
@@ -321,7 +323,7 @@
       var px = size || Math.round(320 * dpr());
       var inst = new QRCodeStyling(options(px));
       inst.append(qrHost);
-      if (CUSTOM_DOTS[state.dots]) customReady(inst, px, 0);
+      if (CUSTOM_DOTS[state.dots]) addOverlay(inst, px);
       return inst;
     } catch (e) {
       qrHost.innerHTML = '';
@@ -519,12 +521,9 @@
     return g;
   }
 
-  function drawCustomModules(inst, size) {
-    var canvas = inst && inst._domCanvas;
-    var qr = inst && inst._qr;
-    if (!canvas || !qr) return false;
+  function paintModules(ctx, qr, size) {
+    if (!qr) return false;
     var n = qr.getModuleCount(), geo = moduleGeom(size, n);
-    var ctx = canvas.getContext('2d');
     ctx.fillStyle = fillFor(ctx, size);
     for (var r = 0; r < n; r++) {
       for (var c = 0; c < n; c++) {
@@ -533,6 +532,53 @@
       }
     }
     return true;
+  }
+
+  function addOverlay(inst, size) {
+    var cv = document.createElement('canvas');
+    cv.width = size;
+    cv.height = size;
+    cv.className = 'qrOverlay';
+    cv.setAttribute('aria-hidden', 'true');
+    qrHost.appendChild(cv);
+    overlayTries(inst, cv, size, 0);
+  }
+
+  function overlayTries(inst, cv, size, tries) {
+    var qr = inst && inst._qr;
+    if (qr) {
+      var ctx = cv.getContext('2d');
+      ctx.clearRect(0, 0, size, size);
+      paintModules(ctx, qr, size);
+      return;
+    }
+    if ((tries || 0) > 20) return;
+    setTimeout(function () { overlayTries(inst, cv, size, (tries || 0) + 1); }, 60);
+  }
+
+  function composite(inst, size) {
+    var base = inst && inst._domCanvas;
+    var out = document.createElement('canvas');
+    out.width = size;
+    out.height = size;
+    var ctx = out.getContext('2d');
+    ctx.fillStyle = state.bg;
+    ctx.fillRect(0, 0, size, size);
+    if (base) ctx.drawImage(base, 0, 0, size, size);
+    if (CUSTOM_DOTS[state.dots]) paintModules(ctx, inst && inst._qr, size);
+    return out;
+  }
+
+  function inkRatio(canvas) {
+    var w = canvas.width, h = canvas.height;
+    var d = canvas.getContext('2d').getImageData(0, 0, w, h).data;
+    var bg = lum(state.bg), ink = 0, total = 0;
+    for (var i = 0; i < d.length; i += 4 * 5) {
+      total++;
+      var l = (d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114) / 255;
+      if (Math.abs(l - bg) > 0.25) ink++;
+    }
+    return total ? ink / total : 0;
   }
 
   function svgModuleMarkup(inst, size) {
@@ -553,21 +599,6 @@
         : '<linearGradient id="qraftGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="' + state.fg + '"/><stop offset="1" stop-color="' + state.fg2 + '"/></linearGradient>';
     }
     return { defs: defs, path: '<path fill="' + (solid ? state.fg : 'url(#qraftGrad)') + '" d="' + d + '"/>' };
-  }
-
-  function customReady(inst, size, tries) {
-    if ((tries || 0) > 14) return;
-    var done = false;
-    try {
-      var p = inst && inst._canvasDrawingPromise;
-      if (p && typeof p.then === 'function') {
-        p.then(function () {
-          done = true;
-          if (inst._domCanvas) drawCustomModules(inst, size);
-        }, function () {});
-      }
-    } catch (e) {}
-    setTimeout(function () { if (!done) customReady(inst, size, (tries || 0) + 1); }, 80);
   }
 
   function saveUrl(url, name) {
@@ -855,25 +886,32 @@
     try {
       var inst = new QRCodeStyling(options(2048));
       inst.append(host);
-      if (CUSTOM_DOTS[state.dots]) {
-        setTimeout(function () {
-          try {
-            if (ext === 'png') {
-              if (drawCustomModules(inst, 2048) && inst._domCanvas) {
-                saveUrl(inst._domCanvas.toDataURL('image/png'), 'qraft-' + state.type + '.png');
-              }
-            } else {
-              var mark = svgModuleMarkup(inst, 2048);
-              if (mark && inst._svg) {
-                var svg = inst._svg.outerHTML;
-                svg = svg.replace(/(<svg[^>]*>)/, '$1<defs>' + mark.defs + '</defs>').replace('</svg>', mark.path + '</svg>');
-                saveUrl('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg), 'qraft-' + state.type + '.svg');
-              }
-            }
-          } catch (e2) { /* nothing to save */ }
-        }, 500);
+      var finish = function () {
+        try {
+          var canvas = composite(inst, 2048);
+          var ratio = inkRatio(canvas);
+          if (ratio < 0.08 || ratio > 0.72) {
+            noteEl.textContent = t('err.export');
+            noteEl.className = 'note warn';
+            announce(t('err.export'));
+            return;
+          }
+          if (ext === 'png') {
+            saveUrl(canvas.toDataURL('image/png'), 'qraft-' + state.type + '.png');
+            return;
+          }
+          var mark = svgModuleMarkup(inst, 2048);
+          if (mark && inst._svg) {
+            var svg = inst._svg.outerHTML;
+            svg = svg.replace(/(<svg[^>]*>)/, '$1<defs>' + mark.defs + '</defs>').replace('</svg>', mark.path + '</svg>');
+            saveUrl('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg), 'qraft-' + state.type + '.svg');
+          }
+        } catch (e2) { /* nothing to save */ }
+      };
+      if (inst._canvasDrawingPromise && typeof inst._canvasDrawingPromise.then === 'function') {
+        inst._canvasDrawingPromise.then(finish, finish);
       } else {
-        inst.download({ name: 'qraft-' + state.type, extension: ext });
+        setTimeout(finish, 400);
       }
     } catch (e) { /* nothing to save */ }
     setTimeout(function () { host.remove(); }, 4000);
