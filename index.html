@@ -145,20 +145,26 @@
       </div>
 
       <div class="block">
-        <div class="subblock">
-          <h2 class="label" id="dotsLabel" data-i18n="dots">Dots</h2>
-          <div class="chips" id="dotShapes" role="radiogroup" aria-labelledby="dotsLabel"></div>
-        </div>
-        <div class="subblock">
-          <h2 class="label" id="cornersLabel" data-i18n="corners">Corners</h2>
-          <div class="chips" id="cornerShapes" role="radiogroup" aria-labelledby="cornersLabel"></div>
-          <p class="hint" id="cornerHint" hidden></p>
-        </div>
+        <h2 class="label" id="presetLabel" data-i18n="presets">Presets</h2>
+        <div class="presets" id="presets" role="group" aria-labelledby="presetLabel"></div>
+      </div>
+
+      <div class="block">
+        <h2 class="label" id="dotsLabel" data-i18n="dots">Dots</h2>
+        <div class="chips" id="dotShapes" role="radiogroup" aria-labelledby="dotsLabel"></div>
+      </div>
+
+      <div class="block">
+        <h2 class="label" id="cornersLabel" data-i18n="corners">Corners</h2>
+        <div class="chips" id="cornerShapes" role="radiogroup" aria-labelledby="cornersLabel"></div>
+        <p class="hint" id="cornerHint" hidden></p>
       </div>
 
       <div class="block">
         <h2 class="label" id="colorLabel" data-i18n="color">Color</h2>
         <div class="palettes" id="palettes" role="radiogroup" aria-labelledby="colorLabel"></div>
+        <p class="subhead" data-i18n="custom">Custom</p>
+        <p class="hint" data-i18n="customHint">Fine-tune each colour.</p>
         <div class="colors">
           <label class="swatch"><span data-i18n="front">Front</span><input id="fg" type="color" value="#0b1220"></label>
           <label class="swatch"><span data-i18n="blend">Blend</span><input id="fg2" type="color" value="#0a84ff"></label>
@@ -190,8 +196,8 @@
       <p class="payload" id="payload">—</p>
       <p class="count" id="count"></p>
       <div class="actions">
-        <button id="dlPng" class="btn primary" type="button" data-i18n="dl.png">Download PNG</button>
-        <button id="dlSvg" class="btn" type="button" data-i18n="dl.svg">SVG</button>
+        <button id="dlPng" class="btn primary" type="button"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.5v9.2M6.4 8.4 10 12l3.6-3.6M3.5 14.2v1.8a1.5 1.5 0 0 0 1.5 1.5h10a1.5 1.5 0 0 0 1.5-1.5v-1.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="dl.png">Download PNG</span></button>
+        <button id="dlSvg" class="btn ghost" type="button"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.5v9.2M6.4 8.4 10 12l3.6-3.6M3.5 14.2v1.8a1.5 1.5 0 0 0 1.5 1.5h10a1.5 1.5 0 0 0 1.5-1.5v-1.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="dl.svg">SVG</span></button>
       </div>
       <p class="note" id="note" aria-live="polite"></p>
     </aside>
