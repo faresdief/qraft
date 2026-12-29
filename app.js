@@ -367,8 +367,6 @@
     if (unscannable) { note = t('err.contrast'); warn = true; }
     noteEl.textContent = note;
     noteEl.className = warn ? 'note warn' : 'note';
-    dlPng.disabled = unscannable;
-    dlSvg.disabled = unscannable;
 
     checkEmail();
     updateQrLabel(data);
