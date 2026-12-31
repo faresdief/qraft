@@ -508,3 +508,10 @@ html[dir="rtl"] .note{line-height:1.65}
   .preset:focus-visible,.chip:focus-visible,.pal:focus-visible,.btn:focus-visible,.langbtn:focus-visible,.ghostbtn:focus-visible,.segmented button:focus-visible{outline-color:var(--accent)}
   .btn{box-shadow:var(--shadow-sm)}
 }
+
+/* ===== motion upgrade — upload control becomes a progress bar in place (2026-12-31) ===== */
+.logoPick{position:relative;overflow:hidden;isolation:isolate}
+.logoPick::after{content:"";position:absolute;inset:0;pointer-events:none;background:currentColor;opacity:.22;
+  transform:scaleX(var(--up,0));transform-origin:left center;transition:transform .16s linear,opacity .3s ease}
+.logoPick.is-uploading{cursor:progress}
+@media (prefers-reduced-motion: reduce){.logoPick::after{transition:opacity .2s ease}}
