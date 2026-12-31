@@ -214,5 +214,55 @@
 </div>
 <script src="qr-code-styling.js"></script>
 <script src="app.js"></script>
+<script id="qraft-motion-js">
+/* ===== motion upgrade — the logo upload control turns into a progress bar in place ===== */
+(function(){
+  if (window.__qraftMotion) return; window.__qraftMotion = true;
+  var input = document.getElementById('logoFile');
+  var pick  = document.querySelector('.logoPick');
+  if (!input || !pick) return;
+
+  function set(v){ pick.style.setProperty('--up', Math.max(0, Math.min(1, v)).toFixed(3)) }
+
+  input.addEventListener('change', function(){
+    var f = input.files && input.files[0];
+    if (!f) { set(0); return }
+    pick.classList.add('is-uploading');
+    set(0.04);
+    var start = performance.now();
+    var finished = false;
+
+    function done(){
+      if (finished) return;
+      finished = true;
+      set(1);
+      setTimeout(function(){
+        pick.classList.remove('is-uploading');
+        set(0);
+      }, Math.max(220, 520 - (performance.now() - start)));
+    }
+
+    try {
+      var r = new FileReader();
+      r.onprogress = function(e){
+        if (e.lengthComputable && e.total) set(0.04 + 0.88 * (e.loaded / e.total));
+      };
+      r.onloadend = function(){ set(0.92) };
+      r.onerror = function(){ set(0.92) };
+      r.readAsArrayBuffer(f);
+    } catch (err) { set(0.6) }
+
+    /* the bar closes when the app has actually decoded and redrawn the logo */
+    var msg = document.getElementById('logoMsg');
+    var t0 = performance.now();
+    (function watch(){
+      var clear = document.getElementById('logoClear');
+      var applied = (clear && !clear.hidden) || (msg && msg.textContent.trim());
+      if (applied || performance.now() - t0 > 2500) return done();
+      requestAnimationFrame(watch);
+    })();
+  });
+})();
+</script>
 </body>
 </html>
